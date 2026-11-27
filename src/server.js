@@ -1,10 +1,10 @@
-import { createApp } from './app.js';
-import { createPool } from './db.js';
-const pool = createPool();
-pool.on('error', err => console.error('Conexión de base de datos:', err.code));
-const port = Number(process.env.PORT || 3000);
-const app = createApp({ pool, secret: process.env.JWT_SECRET, origin: process.env.APP_ORIGIN || `http://localhost:${port}`, production: process.env.NODE_ENV === 'production' });
-const server = app.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`MediLab disponible en http://localhost:${port}`));
-async function stop() { server.close(async () => { await pool.end(); process.exit(0); }); }
-process.on('SIGINT', stop);
-process.on('SIGTERM', stop);
+import { crearAplicacion } from './app.js';
+import { crearGrupoConexiones } from './db.js';
+const conexiones = crearGrupoConexiones();
+conexiones.on('error', errorCapturado => console.error('Conexión de base de datos:', errorCapturado.code));
+const puerto = Number(process.env.PORT || 3000);
+const aplicacion = crearAplicacion({ conexiones, secreto: process.env.JWT_SECRET, origen: process.env.APP_ORIGIN || `http://localhost:${puerto}`, produccion: process.env.NODE_ENV === 'production' });
+const servidor = aplicacion.listen(puerto, process.env.HOST || '127.0.0.1', () => console.log(`SGLC disponible en http://localhost:${puerto}`));
+async function detenerServidor() { servidor.close(async () => { await conexiones.end(); process.exit(0); }); }
+process.on('SIGINT', detenerServidor);
+process.on('SIGTERM', detenerServidor);

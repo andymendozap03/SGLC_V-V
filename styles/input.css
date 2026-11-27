@@ -67,10 +67,10 @@
   #strength-label { font-size:11px;font-weight:650; }
   .strength-meter { display:flex;gap:5px;margin:9px 0 12px; }
   .strength-meter i { display:block;flex:1;height:6px;border-radius:4px;background:#dce5df;transition:background .2s; }
-  .strength-meter[data-level="1"] i:nth-child(-n+1) { background:#cb4b45; }
-  .strength-meter[data-level="2"] i:nth-child(-n+2) { background:#df872d; }
-  .strength-meter[data-level="3"] i:nth-child(-n+3) { background:#c6a529; }
-  .strength-meter[data-level="4"] i { background:#28875b; }
+  .strength-meter[data-nivel="1"] i:nth-child(-n+1) { background:#cb4b45; }
+  .strength-meter[data-nivel="2"] i:nth-child(-n+2) { background:#df872d; }
+  .strength-meter[data-nivel="3"] i:nth-child(-n+3) { background:#c6a529; }
+  .strength-meter[data-nivel="4"] i { background:#28875b; }
   .password-rules { display:grid;gap:3px;list-style:none;padding:0; }
   .password-rules li::before { content:'○';display:inline-block;width:18px;color:#8b998f; }
   .password-rules li.met { color:#287047; }
