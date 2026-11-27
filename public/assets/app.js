@@ -35,7 +35,7 @@ function personFields() {
 }
 const eyeIcon = (visible = false) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${visible ? '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c7 0 10 7 10 7a17 17 0 0 1-3.1 4.1M6.5 6.5A18 18 0 0 0 2 12s3 7 10 7a11 11 0 0 0 5.5-1.5"/>' : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'}</svg>`;
 const eyeButton = () => `<button type="button" class="password-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false">${eyeIcon()}</button>`;
-function passwordField(name, label, confirm = false) {
+function passwordField(name, label) {
   return `<label class="field">${label}<span class="password-wrap"><input name="${name}" type="password" required autocomplete="new-password">${eyeButton()}</span><small id="hint-${name}" class="field-hint" aria-live="polite"></small></label>`;
 }
 function bindPassword(parent) {
@@ -154,7 +154,7 @@ function authView(register) {
   ${initial ? '<div class="notice"><strong>Primera cuenta · Administrador</strong><br>Esta cuenta tendrá los permisos iniciales de administración del laboratorio.</div>' : ''}
   <form id="auth-form"><div class="form-grid">${register ? personFields() : ''}
   <label class="field full">Nombre de usuario *<input name="nombreUsuario" required minlength="3" maxlength="50" autocomplete="username" placeholder="${register ? 'Elige tu nombre de usuario' : 'Tu nombre de usuario'}">${register ? '<small class="field-hint">Entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo. Sin espacios.</small>' : ''}</label>
-  ${register ? passwordField('contrasena','Contraseña *') + passwordField('confirmarContrasena','Confirmar contraseña *',true) : `<label class="field full">Contraseña *<span class="password-wrap"><input name="contrasena" type="password" required autocomplete="current-password" placeholder="Tu contraseña">${eyeButton()}</span></label>`}
+  ${register ? passwordField('contrasena','Contraseña *') + passwordField('confirmarContrasena','Confirmar contraseña *') : `<label class="field full">Contraseña *<span class="password-wrap"><input name="contrasena" type="password" required autocomplete="current-password" placeholder="Tu contraseña">${eyeButton()}</span></label>`}
   ${register ? `<section class="password-policy full" aria-label="Política de contraseña"><div class="strength-heading"><strong>Seguridad estimada</strong><span id="strength-label">Sin evaluar</span></div><div id="password-strength" class="strength-meter" data-level="0" role="meter" aria-label="Nivel de seguridad estimado de la contraseña" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="Sin evaluar"><i></i><i></i><i></i><i></i></div><ul class="password-rules"><li id="password-length-rule">Al menos 10 caracteres.</li><li id="password-bytes-rule">Máximo 72 bytes; las tildes y emojis ocupan más de un byte.</li></ul><p><strong>Caracteres permitidos:</strong> letras mayúsculas y minúsculas (incluidas ñ y tildes), números, espacios y símbolos como <code>! @ # $ % &amp; * ? . _ - +</code>.</p><p>No es obligatorio combinarlos. Para mayor seguridad, usa una frase larga y evita secuencias o repeticiones. El nivel es orientativo; las dos reglas anteriores son los requisitos.</p></section>` : ''}
   </div>${register ? '<p class="text-xs muted mt-3">Las contraseñas deben coincidir exactamente, incluidos los espacios. Los campos con * son obligatorios.</p>' : ''}<div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6" type="submit">${initial ? 'Crear cuenta de administrador' : register ? 'Crear mi cuenta' : 'Entrar a MediLab'} <span aria-hidden="true">→</span></button></form>
   ${initial ? '' : `<p class="auth-switch">${register ? '¿Ya tienes una cuenta? <a href="#/login">Inicia sesión</a>' : '¿Eres paciente y aún no tienes cuenta? <a href="#/registro">Regístrate</a>'}</p>`}</div></section></main>`;
@@ -203,6 +203,20 @@ function shell() {
   loadPatients();
 }
 function cell(row, text, tag = 'td') { const el = document.createElement(tag); el.textContent = text; row.append(el); return el; }
+function renderPatientRow(patient) {
+      const row = document.createElement('tr'); const name = cell(row,''); const strong = document.createElement('strong');strong.textContent=`${patient.nombres} ${patient.apellidos}`;const small = document.createElement('small');small.textContent='Paciente #'+String(patient.idPaciente).padStart(4,'0'); name.append(strong,small);
+      cell(row,patient.numeroDocumento); const contact=cell(row,'');const phone=document.createElement('div');phone.textContent=patient.telefono || 'Sin teléfono';const email=document.createElement('small');email.textContent=patient.correo || 'Sin correo';contact.append(phone,email);
+      const status=cell(row,''); const badge=document.createElement('span');badge.className='status'+(patient.activo?'':' off');badge.textContent=patient.activo?'Activo':'Inactivo';status.append(badge);
+      const actions=cell(row,''); const group=document.createElement('div');group.className='row-actions';actions.append(group);
+      const own=patient.idPersona===state.user.idPersona;
+      const editable=has('editar',true)||(has('editar')&&own);
+      const view=document.createElement('button');view.className='btn btn-link';view.textContent=editable?'Editar':'Ver datos';view.setAttribute('aria-label',`${view.textContent} de ${patient.nombres} ${patient.apellidos}`);view.addEventListener('click',()=>openPatient(patient.idPaciente, !editable));group.append(view);
+      if(has('activar',true)) { const toggle=document.createElement('button');toggle.className='btn btn-link muted';toggle.textContent=patient.activo?'Desactivar':'Activar';toggle.addEventListener('click',()=>changeState(patient));group.append(toggle); }
+      return row;
+}
+function renderEmptyPatients(result) {
+    if(!result.items.length) { const heading = document.createElement('strong');heading.textContent=state.q || state.estado!=='todos' ? 'No encontramos coincidencias' : 'Todavía no hay pacientes'; $('#empty').append(heading,document.createTextNode(has('crear',true) ? 'Registra un nuevo paciente para comenzar, o ajusta tu búsqueda.' : 'No hay un perfil de paciente disponible para esta cuenta.')); }
+}
 async function loadPatients() {
   const request = ++state.request;
   $('#previous').disabled = true; $('#next').disabled = true;
@@ -215,18 +229,8 @@ async function loadPatients() {
     $('#total-count').textContent = result.total; $('#table-count').textContent=result.total;
     $('#empty').hidden = result.items.length>0;
     $('#empty').replaceChildren();
-    if(!result.items.length) { const heading = document.createElement('strong');heading.textContent=state.q || state.estado!=='todos' ? 'No encontramos coincidencias' : 'Todavía no hay pacientes'; $('#empty').append(heading,document.createTextNode(has('crear',true) ? 'Registra un nuevo paciente para comenzar, o ajusta tu búsqueda.' : 'No hay un perfil de paciente disponible para esta cuenta.')); }
-    for(const patient of result.items) {
-      const row = document.createElement('tr'); const name = cell(row,''); const strong = document.createElement('strong');strong.textContent=`${patient.nombres} ${patient.apellidos}`;const small = document.createElement('small');small.textContent='Paciente #'+String(patient.idPaciente).padStart(4,'0'); name.append(strong,small);
-      cell(row,patient.numeroDocumento); const contact=cell(row,'');const phone=document.createElement('div');phone.textContent=patient.telefono || 'Sin teléfono';const email=document.createElement('small');email.textContent=patient.correo || 'Sin correo';contact.append(phone,email);
-      const status=cell(row,''); const badge=document.createElement('span');badge.className='status'+(patient.activo?'':' off');badge.textContent=patient.activo?'Activo':'Inactivo';status.append(badge);
-      const actions=cell(row,''); const group=document.createElement('div');group.className='row-actions';actions.append(group);
-      const own=patient.idPersona===state.user.idPersona;
-      const editable=has('editar',true)||(has('editar')&&own);
-      const view=document.createElement('button');view.className='btn btn-link';view.textContent=editable?'Editar':'Ver datos';view.setAttribute('aria-label',`${view.textContent} de ${patient.nombres} ${patient.apellidos}`);view.addEventListener('click',()=>openPatient(patient.idPaciente, !editable));group.append(view);
-      if(has('activar',true)) { const toggle=document.createElement('button');toggle.className='btn btn-link muted';toggle.textContent=patient.activo?'Desactivar':'Activar';toggle.addEventListener('click',()=>changeState(patient));group.append(toggle); }
-      $('#patient-rows').append(row);
-    }
+    renderEmptyPatients(result);
+    for (const patient of result.items) $('#patient-rows').append(renderPatientRow(patient));
     const pages=Math.max(1,Math.ceil(result.total/10)); $('#page-label').textContent=`${state.page} de ${pages}`;$('#result-range').textContent=result.total ? `Mostrando ${(state.page-1)*10+1}–${Math.min(state.page*10,result.total)} de ${result.total} pacientes` : '0 pacientes';$('#previous').disabled=state.page<=1;$('#next').disabled=state.page>=pages;
   } catch(error) { if(request!==state.request || !$('#list-error')) return; $('#empty').hidden=true;$('#list-error').hidden=false;$('#list-error').textContent=error.message; }
 }
