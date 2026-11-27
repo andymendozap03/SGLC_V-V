@@ -7,7 +7,16 @@ import jwt from 'jsonwebtoken';
 import { randomBytes as generarBytesAleatorios } from 'node:crypto';
 import { fileURLToPath as rutaDesdeURL } from 'node:url';
 import { ZodError } from 'zod';
-import { esquemaRegistro, esquemaAcceso, esquemaPersona, esquemaDocumento, esquemaIdentificador, esquemaBusqueda } from './validation.js';
+import { esquemaRegistro, esquemaAcceso, esquemaPersona, esquemaDocumento, esquemaIdentificador, esquemaBusqueda, esquemaEstadoPaciente } from './validation.js';
+
+// No atribuir todos los errores internos a una indisponibilidad de PostgreSQL.
+function respuestaErrorNoClasificado(error) {
+  const erroresConexion = ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'EAI_AGAIN', 'ENOTFOUND', '08000', '08001', '08003', '08004', '08006', '08007', '08P01', '57P01', '57P02', '57P03'];
+  if (erroresConexion.includes(error.code)) {
+    return { status: 503, message: 'El servicio no está disponible temporalmente. Intenta de nuevo más tarde.' };
+  }
+  return { status: 500, message: 'No se pudo completar la operación por un error interno.' };
+}
 
 export function crearAplicacion({ conexiones, secreto, origen = 'http://localhost:3000', produccion = false, limitarIntentos = true }) {
   if (!secreto || secreto.length < 32 || secreto.startsWith('REEMPLAZAR')) throw new Error('Configura JWT_SECRET con un valor aleatorio de al menos 32 caracteres.');
@@ -110,13 +119,13 @@ export function crearAplicacion({ conexiones, secreto, origen = 'http://localhos
     respuestaHttp.json({ idPaciente: filas[0].p_resultado });
   });
   aplicacion.patch('/api/pacientes/:id/estado', autenticar, exigirPermiso('activar', true), async (solicitudHttp, respuestaHttp) => {
-    if (typeof solicitudHttp.body.activo !== 'boolean' || Object.keys(solicitudHttp.body).length !== 1) return respuestaHttp.status(400).json({ message: 'Indica el estado del paciente.' });
-    await conexiones.query('CALL public.sp_cambiar_estado_paciente($1,$2,$3)', [solicitudHttp.usuario.idUsuario, esquemaIdentificador.parse(solicitudHttp.params.id), solicitudHttp.body.activo]);
+    const datos = esquemaEstadoPaciente.parse(solicitudHttp.body);
+    await conexiones.query('CALL public.sp_cambiar_estado_paciente($1,$2,$3)', [solicitudHttp.usuario.idUsuario, esquemaIdentificador.parse(solicitudHttp.params.id), datos.activo]);
     respuestaHttp.json({ message: 'Estado actualizado.' });
   });
   aplicacion.use('/api', (solicitudHttp, respuestaHttp) => respuestaHttp.status(404).json({ message: 'Ruta no encontrada.' }));
   aplicacion.use(express.static(rutaDesdeURL(new URL('../public', import.meta.url)), { index: 'index.html' }));
-  aplicacion.use((errorCapturado, solicitudHttp, respuestaHttp, siguiente) => {
+  aplicacion.use((errorCapturado, solicitudHttp, respuestaHttp, _siguiente) => {
     if (errorCapturado instanceof ZodError) return respuestaHttp.status(400).json({ message: 'Revisa los datos del formulario.', errors: errorCapturado.issues.map(indice => ({ field: indice.path.join('.'), message: indice.message })) });
     if (errorCapturado.code === '23505') return respuestaHttp.status(409).json({ message: 'Ya existe una persona con ese documento o una cuenta con ese nombre de usuario.' });
     if (errorCapturado.code === 'P0002') return respuestaHttp.status(404).json({ message: 'Paciente no encontrado.' });
@@ -124,7 +133,8 @@ export function crearAplicacion({ conexiones, secreto, origen = 'http://localhos
     if (errorCapturado.code === '22023' || errorCapturado.code === '22007' || errorCapturado.code === '22008' || errorCapturado.type === 'entity.parse.failed') return respuestaHttp.status(400).json({ message: 'Los datos enviados no son válidos.' });
     if (errorCapturado.type === 'entity.too.large') return respuestaHttp.status(413).json({ message: 'El formulario es demasiado grande.' });
     console.error('Error de aplicación:', errorCapturado.code || errorCapturado.name);
-    respuestaHttp.status(503).json({ message: 'No se pudo completar la operación. Revisa la conexión del servidor con la base de datos.' });
+    const respuesta = respuestaErrorNoClasificado(errorCapturado);
+    respuestaHttp.status(respuesta.status).json({ message: respuesta.message });
   });
   return aplicacion;
 }

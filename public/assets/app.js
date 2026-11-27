@@ -35,7 +35,7 @@ function camposPersona() {
 }
 const iconoOjo = (visible = false) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${visible ? '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c7 0 10 7 10 7a17 17 0 0 1-3.1 4.1M6.5 6.5A18 18 0 0 0 2 12s3 7 10 7a11 11 0 0 0 5.5-1.5"/>' : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'}</svg>`;
 const botonOjo = () => `<button type="button" class="password-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false">${iconoOjo()}</button>`;
-function campoContrasena(nombre, etiqueta, esConfirmacion = false) {
+function campoContrasena(nombre, etiqueta) {
   return `<label class="field">${etiqueta}<span class="password-wrap"><input name="${nombre}" type="password" required autocomplete="new-password">${botonOjo()}</span><small id="hint-${nombre}" class="field-hint" aria-live="polite"></small></label>`;
 }
 function configurarVisibilidadContrasena(contenedor) {
@@ -154,7 +154,7 @@ function mostrarAcceso(registrar) {
   ${inicial ? '<div class="notice"><strong>Primera cuenta · Administrador</strong><br>Esta cuenta tendrá los permisos iniciales de administración del laboratorio.</div>' : ''}
   <form id="auth-form"><div class="form-grid">${registrar ? camposPersona() : ''}
   <label class="field full">Nombre de usuario *<input name="nombreUsuario" required minlength="3" maxlength="50" autocomplete="username" placeholder="${registrar ? 'Elige tu nombre de usuario' : 'Tu nombre de usuario'}">${registrar ? '<small class="field-hint">Entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo. Sin espacios.</small>' : ''}</label>
-  ${registrar ? campoContrasena('contrasena','Contraseña *') + campoContrasena('confirmarContrasena','Confirmar contraseña *',true) : `<label class="field full">Contraseña *<span class="password-wrap"><input name="contrasena" type="password" required autocomplete="current-password" placeholder="Tu contraseña">${botonOjo()}</span></label>`}
+  ${registrar ? campoContrasena('contrasena','Contraseña *') + campoContrasena('confirmarContrasena','Confirmar contraseña *') : `<label class="field full">Contraseña *<span class="password-wrap"><input name="contrasena" type="password" required autocomplete="current-password" placeholder="Tu contraseña">${botonOjo()}</span></label>`}
   ${registrar ? `<section class="password-policy full" aria-label="Política de contraseña"><div class="strength-heading"><strong>Seguridad estimada</strong><span id="strength-label">Sin evaluar</span></div><div id="password-strength" class="strength-meter" data-nivel="0" role="meter" aria-label="Nivel de seguridad estimado de la contraseña" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="Sin evaluar"><i></i><i></i><i></i><i></i></div><ul class="password-rules"><li id="password-length-rule">Al menos 10 caracteres.</li><li id="password-bytes-rule">Máximo 72 bytes; las tildes y emojis ocupan más de un byte.</li></ul><p><strong>Caracteres permitidos:</strong> letras mayúsculas y minúsculas (incluidas ñ y tildes), números, espacios y símbolos como <code>! @ # $ % &amp; * ? . _ - +</code>.</p><p>No es obligatorio combinarlos. Para mayor seguridad, usa una frase larga y evita secuencias o repeticiones. El nivel es orientativo; las dos reglas anteriores son los requisitos.</p></section>` : ''}
   </div>${registrar ? '<p class="text-xs muted mt-3">Las contraseñas deben coincidir exactamente, incluidos los espacios. Los campos con * son obligatorios.</p>' : ''}<div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6" type="submit">${inicial ? 'Crear cuenta de administrador' : registrar ? 'Crear mi cuenta' : 'Entrar a SGLC'} <span aria-hidden="true">→</span></button></form>
   ${inicial ? '' : `<p class="auth-switch">${registrar ? '¿Ya tienes una cuenta? <a href="#/login">Inicia sesión</a>' : '¿Eres paciente y aún no tienes cuenta? <a href="#/registro">Regístrate</a>'}</p>`}</div></section></main>`;
@@ -203,6 +203,20 @@ function mostrarPanel() {
   cargarPacientes();
 }
 function celda(fila, texto, etiquetaHtml = 'td') { const elemento = document.createElement(etiquetaHtml); elemento.textContent = texto; fila.append(elemento); return elemento; }
+function crearFilaPaciente(paciente) {
+      const fila = document.createElement('tr'); const nombre = celda(fila,''); const nombreDestacado = document.createElement('strong');nombreDestacado.textContent=`${paciente.nombres} ${paciente.apellidos}`;const detalle = document.createElement('small');detalle.textContent='Paciente #'+String(paciente.idPaciente).padStart(4,'0'); nombre.append(nombreDestacado,detalle);
+      celda(fila,paciente.numeroDocumento); const contacto=celda(fila,'');const telefono=document.createElement('div');telefono.textContent=paciente.telefono || 'Sin teléfono';const correo=document.createElement('small');correo.textContent=paciente.correo || 'Sin correo';contacto.append(telefono,correo);
+      const codigoEstado=celda(fila,''); const distintivo=document.createElement('span');distintivo.className='status'+(paciente.activo?'':' off');distintivo.textContent=paciente.activo?'Activo':'Inactivo';codigoEstado.append(distintivo);
+      const acciones=celda(fila,''); const grupo=document.createElement('div');grupo.className='row-actions';acciones.append(grupo);
+      const propio=paciente.idPersona===estadoAplicacion.usuario.idPersona;
+      const editable=tienePermiso('editar',true)||(tienePermiso('editar')&&propio);
+      const vista=document.createElement('button');vista.className='btn btn-link';vista.textContent=editable?'Editar':'Ver datos';vista.setAttribute('aria-label',`${vista.textContent} de ${paciente.nombres} ${paciente.apellidos}`);vista.addEventListener('click',()=>abrirPaciente(paciente.idPaciente, !editable));grupo.append(vista);
+      if(tienePermiso('activar',true)) { const alternar=document.createElement('button');alternar.className='btn btn-link muted';alternar.textContent=paciente.activo?'Desactivar':'Activar';alternar.addEventListener('click',()=>cambiarEstado(paciente));grupo.append(alternar); }
+      return fila;
+}
+function mostrarListaVacia(resultado) {
+    if(!resultado.items.length) { const encabezado = document.createElement('strong');encabezado.textContent=estadoAplicacion.busqueda || estadoAplicacion.estado!=='todos' ? 'No encontramos coincidencias' : 'Todavía no hay pacientes'; seleccionar('#empty').append(encabezado,document.createTextNode(tienePermiso('crear',true) ? 'Registra un nuevo paciente para comenzar, o ajusta tu búsqueda.' : 'No hay un perfil de paciente disponible para esta cuenta.')); }
+}
 async function cargarPacientes() {
   const solicitud = ++estadoAplicacion.solicitud;
   seleccionar('#previous').disabled = true; seleccionar('#next').disabled = true;
@@ -215,18 +229,8 @@ async function cargarPacientes() {
     seleccionar('#total-count').textContent = resultado.total; seleccionar('#table-count').textContent=resultado.total;
     seleccionar('#empty').hidden = resultado.items.length>0;
     seleccionar('#empty').replaceChildren();
-    if(!resultado.items.length) { const encabezado = document.createElement('strong');encabezado.textContent=estadoAplicacion.busqueda || estadoAplicacion.estado!=='todos' ? 'No encontramos coincidencias' : 'Todavía no hay pacientes'; seleccionar('#empty').append(encabezado,document.createTextNode(tienePermiso('crear',true) ? 'Registra un nuevo paciente para comenzar, o ajusta tu búsqueda.' : 'No hay un perfil de paciente disponible para esta cuenta.')); }
-    for(const paciente of resultado.items) {
-      const fila = document.createElement('tr'); const nombre = celda(fila,''); const nombreDestacado = document.createElement('strong');nombreDestacado.textContent=`${paciente.nombres} ${paciente.apellidos}`;const detalle = document.createElement('small');detalle.textContent='Paciente #'+String(paciente.idPaciente).padStart(4,'0'); nombre.append(nombreDestacado,detalle);
-      celda(fila,paciente.numeroDocumento); const contacto=celda(fila,'');const telefono=document.createElement('div');telefono.textContent=paciente.telefono || 'Sin teléfono';const correo=document.createElement('small');correo.textContent=paciente.correo || 'Sin correo';contacto.append(telefono,correo);
-      const codigoEstado=celda(fila,''); const distintivo=document.createElement('span');distintivo.className='status'+(paciente.activo?'':' off');distintivo.textContent=paciente.activo?'Activo':'Inactivo';codigoEstado.append(distintivo);
-      const acciones=celda(fila,''); const grupo=document.createElement('div');grupo.className='row-actions';acciones.append(grupo);
-      const propio=paciente.idPersona===estadoAplicacion.usuario.idPersona;
-      const editable=tienePermiso('editar',true)||(tienePermiso('editar')&&propio);
-      const vista=document.createElement('button');vista.className='btn btn-link';vista.textContent=editable?'Editar':'Ver datos';vista.setAttribute('aria-label',`${vista.textContent} de ${paciente.nombres} ${paciente.apellidos}`);vista.addEventListener('click',()=>abrirPaciente(paciente.idPaciente, !editable));grupo.append(vista);
-      if(tienePermiso('activar',true)) { const alternar=document.createElement('button');alternar.className='btn btn-link muted';alternar.textContent=paciente.activo?'Desactivar':'Activar';alternar.addEventListener('click',()=>cambiarEstado(paciente));grupo.append(alternar); }
-      seleccionar('#patient-rows').append(fila);
-    }
+    mostrarListaVacia(resultado);
+    for (const paciente of resultado.items) seleccionar('#patient-rows').append(crearFilaPaciente(paciente));
     const paginas=Math.max(1,Math.ceil(resultado.total/10)); seleccionar('#page-label').textContent=`${estadoAplicacion.pagina} de ${paginas}`;seleccionar('#result-range').textContent=resultado.total ? `Mostrando ${(estadoAplicacion.pagina-1)*10+1}–${Math.min(estadoAplicacion.pagina*10,resultado.total)} de ${resultado.total} pacientes` : '0 pacientes';seleccionar('#previous').disabled=estadoAplicacion.pagina<=1;seleccionar('#next').disabled=estadoAplicacion.pagina>=paginas;
   } catch(error) { if(solicitud!==estadoAplicacion.solicitud || !seleccionar('#list-error')) return; seleccionar('#empty').hidden=true;seleccionar('#list-error').hidden=false;seleccionar('#list-error').textContent=error.message; }
 }
