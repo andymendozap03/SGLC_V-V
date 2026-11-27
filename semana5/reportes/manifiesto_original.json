@@ -1,0 +1,22 @@
+[
+  {
+    "archivo": "src/app.js",
+    "lineas": 130,
+    "sha256": "401f2536aed96b8f1e5b67b2eb2efd5505ed56587d5a8f52a5db479f089ae10c"
+  },
+  {
+    "archivo": "src/validation.js",
+    "lineas": 35,
+    "sha256": "406b5c09b8d02cb583e18755bb3d87bb661558b7ca0cfe09054268356573f4fb"
+  },
+  {
+    "archivo": "public/assets/app.js",
+    "lineas": 276,
+    "sha256": "5a30dec6a5e3830424e4d0bc578ab67965267f0295fd92421a58fd784af11f16"
+  },
+  {
+    "archivo": "public/assets/validation.js",
+    "lineas": 28,
+    "sha256": "d934e1caa8d1a6bf6d895a3600f4e3242e15d9d583b15871c442faa05ff27450"
+  }
+]

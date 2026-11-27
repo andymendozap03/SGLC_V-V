@@ -1,0 +1,15 @@
+import { spawnSync } from 'node:child_process';
+import { writeFileSync, readFileSync } from 'node:fs';
+const version=process.argv[2];
+if(!['original','corregido'].includes(version)) throw new Error('Indica original o corregido');
+const eslint='node_modules/eslint/bin/eslint.js';
+const args=[eslint,'--config','eslint.config.mjs',`codigo/${version}`];
+const json=spawnSync(process.execPath,[...args,'--format','json'],{encoding:'utf8'});
+if(json.status>1) throw new Error(json.stderr);
+writeFileSync(`reportes/eslint-${version}.json`,json.stdout);
+const human=spawnSync(process.execPath,[...args,'--format','stylish'],{encoding:'utf8'});
+const tool=JSON.parse(readFileSync('node_modules/eslint/package.json','utf8')).version;
+const results=JSON.parse(json.stdout);const errors=results.reduce((n,x)=>n+x.errorCount,0);const warnings=results.reduce((n,x)=>n+x.warningCount,0);
+const header=`SGLC | Analisis estatico ${version}\nNode ${process.version} | ESLint ${tool} | Windows\nComando: node ${args.join(' ')} --format stylish\nArchivos: ${results.length} | Errores: ${errors} | Advertencias: ${warnings} | Salida: ${human.status}\n`;
+writeFileSync(`reportes/eslint-${version}.txt`,header+'\n'+human.stdout+human.stderr);
+console.log(header+human.stdout);

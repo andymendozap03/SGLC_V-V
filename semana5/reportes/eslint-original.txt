@@ -1,0 +1,21 @@
+SGLC | Analisis estatico original
+Node v24.22.0 | ESLint 10.15.0 | Windows
+Comando: node node_modules/eslint/bin/eslint.js --config eslint.config.mjs codigo/original --format stylish
+Archivos: 4 | Errores: 0 | Advertencias: 7 | Salida: 0
+
+
+C:\Users\Andy Mendoza\Documents\ChatGPT\Medilab\work\tarea-sem5\codigo\original\public\assets\app.js
+   38:37  warning  'confirm' is assigned a value but never used. Allowed unused args must match /^_/u  no-unused-vars
+  117:3   warning  Async function 'lookup' has a complexity of 15. Maximum allowed is 12               complexity
+  149:1   warning  Function 'authView' has a complexity of 20. Maximum allowed is 12                   complexity
+  173:1   warning  Function 'shell' has a complexity of 13. Maximum allowed is 12                      complexity
+  206:1   warning  Async function 'loadPatients' has a complexity of 25. Maximum allowed is 12         complexity
+
+C:\Users\Andy Mendoza\Documents\ChatGPT\Medilab\work\tarea-sem5\codigo\original\public\assets\validation.js
+  17:8  warning  Function 'passwordStrength' has a complexity of 13. Maximum allowed is 12  complexity
+
+C:\Users\Andy Mendoza\Documents\ChatGPT\Medilab\work\tarea-sem5\codigo\original\src\app.js
+  119:27  warning  'next' is defined but never used. Allowed unused args must match /^_/u  no-unused-vars
+
+✖ 7 problems (0 errors, 7 warnings)
+

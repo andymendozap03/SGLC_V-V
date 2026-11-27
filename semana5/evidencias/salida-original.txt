@@ -1,0 +1,17 @@
+SGLC | ESLint 10.15.0 | original
+4 archivos | 0 errores | 7 advertencias
+
+public/assets/app.js:38:37
+  no-unused-vars: 'confirm' is assigned a value but never used. Allowed unused args must match /^_/u.
+public/assets/app.js:117:3
+  complexity: Async function 'lookup' has a complexity of 15. Maximum allowed is 12.
+public/assets/app.js:149:1
+  complexity: Function 'authView' has a complexity of 20. Maximum allowed is 12.
+public/assets/app.js:173:1
+  complexity: Function 'shell' has a complexity of 13. Maximum allowed is 12.
+public/assets/app.js:206:1
+  complexity: Async function 'loadPatients' has a complexity of 25. Maximum allowed is 12.
+public/assets/validation.js:17:8
+  complexity: Function 'passwordStrength' has a complexity of 13. Maximum allowed is 12.
+src/app.js:119:27
+  no-unused-vars: 'next' is defined but never used. Allowed unused args must match /^_/u.

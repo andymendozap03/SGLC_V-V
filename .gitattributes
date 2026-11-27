@@ -1,0 +1,3 @@
+* text=auto eol=lf
+*.png binary
+semana5/codigo/original/** -text

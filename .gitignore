@@ -1,0 +1,19 @@
+# Configuracion privada: nunca versionar valores reales
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencias y resultados temporales
+node_modules/
+**/node_modules/
+test-results/
+playwright-report/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
