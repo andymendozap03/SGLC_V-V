@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.png binary
-semana5/codigo/original/** -text
+src/app.js -text
+src/validation.js -text
+public/assets/app.js -text
+public/assets/validation.js -text

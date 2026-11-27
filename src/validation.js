@@ -33,5 +33,3 @@ export const searchSchema = z.object({
   q: z.string().trim().max(100).default(''), page: z.coerce.number().int().min(1).max(100000).default(1),
   estado: z.enum(['todos', 'activos', 'inactivos']).default('todos')
 });
-
-export const estadoPacienteSchema = z.object({ activo: z.boolean() }).strict();

@@ -91,7 +91,3 @@ Esta entrega no incluye exámenes, órdenes, resultados, recuperación por corre
 `src/`: API, autenticación y validaciones. `public/`: interfaz. `styles/`: Tailwind y CSS. `sql/`: esquema de referencia y rutinas. `scripts/`: instalación. `tests/`: validación, integración y Playwright.
 
 Tecnologías tomadas de la sección 6.4 del documento académico FUNDAMENTOS DE VERIFICACIÓN Y VALIDACIÓN DE SOFTWARE, proporcionado para este proyecto.
-
-## Práctica de análisis estático — semana 5
-
-Los archivos iniciales, correcciones, configuración reproducible y reportes se encuentran en [semana5](semana5/README.md). El código de la raíz incorpora las correcciones del ejercicio; la instalación local se mantiene separada. El análisis de esta práctica no ejecuta la aplicación.

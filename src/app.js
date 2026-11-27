@@ -7,16 +7,7 @@ import jwt from 'jsonwebtoken';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { ZodError } from 'zod';
-import { registerSchema, loginSchema, personaSchema, documentoSchema, idSchema, searchSchema, estadoPacienteSchema } from './validation.js';
-
-// No atribuir todos los errores internos a una indisponibilidad de PostgreSQL.
-function unclassifiedErrorResponse(error) {
-  const connectionErrors = ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'EAI_AGAIN', 'ENOTFOUND', '08000', '08001', '08003', '08004', '08006', '08007', '08P01', '57P01', '57P02', '57P03'];
-  if (connectionErrors.includes(error.code)) {
-    return { status: 503, message: 'El servicio no está disponible temporalmente. Intenta de nuevo más tarde.' };
-  }
-  return { status: 500, message: 'No se pudo completar la operación por un error interno.' };
-}
+import { registerSchema, loginSchema, personaSchema, documentoSchema, idSchema, searchSchema } from './validation.js';
 
 export function createApp({ pool, secret, origin = 'http://localhost:3000', production = false, rateLimits = true }) {
   if (!secret || secret.length < 32 || secret.startsWith('REEMPLAZAR')) throw new Error('Configura JWT_SECRET con un valor aleatorio de al menos 32 caracteres.');
@@ -119,13 +110,13 @@ export function createApp({ pool, secret, origin = 'http://localhost:3000', prod
     res.json({ idPaciente: rows[0].p_resultado });
   });
   app.patch('/api/pacientes/:id/estado', authenticate, requirePermission('activar', true), async (req, res) => {
-    const data = estadoPacienteSchema.parse(req.body);
-    await pool.query('CALL public.sp_cambiar_estado_paciente($1,$2,$3)', [req.user.idUsuario, idSchema.parse(req.params.id), data.activo]);
+    if (typeof req.body.activo !== 'boolean' || Object.keys(req.body).length !== 1) return res.status(400).json({ message: 'Indica el estado del paciente.' });
+    await pool.query('CALL public.sp_cambiar_estado_paciente($1,$2,$3)', [req.user.idUsuario, idSchema.parse(req.params.id), req.body.activo]);
     res.json({ message: 'Estado actualizado.' });
   });
   app.use('/api', (req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url)), { index: 'index.html' }));
-  app.use((err, req, res, _next) => {
+  app.use((err, req, res, next) => {
     if (err instanceof ZodError) return res.status(400).json({ message: 'Revisa los datos del formulario.', errors: err.issues.map(i => ({ field: i.path.join('.'), message: i.message })) });
     if (err.code === '23505') return res.status(409).json({ message: 'Ya existe una persona con ese documento o una cuenta con ese nombre de usuario.' });
     if (err.code === 'P0002') return res.status(404).json({ message: 'Paciente no encontrado.' });
@@ -133,8 +124,7 @@ export function createApp({ pool, secret, origin = 'http://localhost:3000', prod
     if (err.code === '22023' || err.code === '22007' || err.code === '22008' || err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Los datos enviados no son válidos.' });
     if (err.type === 'entity.too.large') return res.status(413).json({ message: 'El formulario es demasiado grande.' });
     console.error('Error de aplicación:', err.code || err.name);
-    const response = unclassifiedErrorResponse(err);
-    res.status(response.status).json({ message: response.message });
+    res.status(503).json({ message: 'No se pudo completar la operación. Revisa la conexión del servidor con la base de datos.' });
   });
   return app;
 }
