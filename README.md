@@ -1,93 +1,165 @@
-# SGLC web
+# Sistema de Gestión de Laboratorio Clínico (SGLC)
 
-Primera entrega: acceso, registro y pacientes. HTML5, CSS3 y JavaScript con Tailwind CSS compilado localmente; servidor Node.js/Express; PostgreSQL; bcryptjs y JWT. No usa datos de pacientes simulados en la aplicación.
+Aplicación web parametrizable para la gestión de un laboratorio clínico. La versión actual incluye registro, inicio y cierre de sesión, permisos por roles y gestión de pacientes: búsqueda, registro, edición, activación y desactivación.
 
-## Iniciar en Windows
+El frontend utiliza HTML, CSS, JavaScript y Tailwind CSS. El backend está desarrollado con JavaScript, Node.js y Express; utiliza PostgreSQL, funciones y procedimientos almacenados, Zod, bcryptjs y JWT.
 
-Node.js ya está instalado en este equipo. La carpeta incluye dependencias instaladas y estilos compilados.
+## Requisitos
 
-1. Abre `.env` en el Bloc de notas. Cambia **únicamente `PGPASSWORD`** por la contraseña de tu usuario `postgres`. Si contiene `#`, espacios u otros caracteres especiales, escribe el valor entre comillas dobles. No publiques este archivo; está excluido de Git.
-2. Ejecuta `instalar-bd.cmd`. Agrega funciones, procedimientos y roles a la base existente **bdLaboratorio**. No vuelve a crear las tablas, no borra datos y no crea usuarios. También puedes ejecutar `sql/02_procedimientos.sql` en el Query Tool de pgAdmin, conectado a esa base.
-3. Ejecuta `iniciar.cmd` y abre **http://localhost:3000**. Mantén abierta la ventana del servidor. Para detenerlo, usa Ctrl+C.
+- Node.js 22 o posterior, con npm. Las pruebas unitarias se verificaron con Node.js 24.22.0.
+- PostgreSQL; la base del proyecto se ha utilizado con PostgreSQL 19.
+- pgAdmin o un cliente SQL para preparar la base de datos.
+- Git para descargar el repositorio y, opcionalmente, Visual Studio Code.
 
-Si no hay usuarios, verás el registro inicial. La primera cuenta será administradora. No hay usuario ni contraseña predeterminados.
+## Instalación y ejecución en Windows
 
-También puedes abrir PowerShell en esta carpeta:
+Los comandos siguientes se ejecutan en PowerShell. Se utiliza `npm.cmd` para llamar directamente al ejecutable de npm en Windows.
+
+### 1. Descargar el proyecto
+
+```powershell
+git clone https://github.com/andymendozap03/SGLC_V-V.git
+cd SGLC_V-V
+npm.cmd ci
+```
+
+Si ya tienes el repositorio, abre una terminal en su carpeta. Ejecuta `npm.cmd ci` para instalar las dependencias registradas en `package-lock.json`.
+
+### 2. Configurar el archivo `.env`
+
+Crea el archivo local a partir del ejemplo, si todavía no existe:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Configura la conexión de PostgreSQL y el secreto de la sesión:
+
+```dotenv
+NODE_ENV=development
+HOST=127.0.0.1
+PORT=3000
+APP_ORIGIN=http://localhost:3000
+PGHOST=localhost
+PGPORT=5432
+PGDATABASE=bdLaboratorio
+PGUSER=postgres
+PGPASSWORD=TU_CONTRASENA_DE_POSTGRESQL
+JWT_SECRET=TU_SECRETO_ALEATORIO_DE_AL_MENOS_32_CARACTERES
+```
+
+Sustituye los dos últimos valores por los de tu instalación. Puedes generar un secreto aleatorio con:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Copia el resultado en `JWT_SECRET`. El servidor rechaza secretos de menos de 32 caracteres o que comiencen por `REEMPLAZAR`. Si la contraseña de PostgreSQL contiene espacios o `#`, escribe el valor entre comillas dobles en `.env`.
+
+El archivo `.env` es privado y está excluido de Git; `.env.example` contiene únicamente valores de ejemplo.
+
+### 3. Preparar la base de datos
+
+**Instalación nueva:** crea la base en pgAdmin con el nombre exacto `bdLaboratorio`. También puedes ejecutar, conectado a la base `postgres`:
+
+```sql
+CREATE DATABASE "bdLaboratorio";
+```
+
+Después, conecta el Query Tool a `bdLaboratorio`, abre `sql/01_esquema_referencia.sql` y ejecútalo para crear las tablas. Este archivo se utiliza únicamente en una base vacía.
+
+**Si la base y sus tablas ya existen:** conserva esa estructura y omite el paso anterior.
+
+En ambos casos, instala las funciones, procedimientos y permisos iniciales desde la carpeta del proyecto:
 
 ```powershell
 npm.cmd run db:install
+```
+
+Este comando utiliza la conexión del archivo `.env` y ejecuta `sql/02_procedimientos.sql`. No crea la base ni las tablas. También puedes ejecutar ese archivo SQL desde pgAdmin conectado a `bdLaboratorio`.
+
+### 4. Preparar los estilos e iniciar el servidor
+
+```powershell
+npm.cmd run build:css
 npm.cmd start
 ```
 
-En otro equipo, ejecuta antes `npm.cmd ci` y `npm.cmd run build:css`. Usa Node.js 22 o posterior y PostgreSQL 14 o posterior; esta entrega se verificó con Node.js 24 y PostgreSQL 19 en Windows.
+Abre **http://localhost:3000** y deja la terminal del servidor abierta. Para detenerlo, presiona **Ctrl+C**.
 
-## Comportamiento
+Para desarrollar con reinicio automático al modificar archivos del servidor:
 
-- Primer registro: crea Persona, Usuario y su rol administrador de forma atómica. Un bloqueo transaccional evita dos administradores iniciales ante registros simultáneos.
-- Registros siguientes: crean Persona, Usuario y Paciente; asignan el rol paciente. El cliente nunca puede elegir un rol privilegiado.
-- Administrador: consulta, busca, pagina, registra, edita, activa y desactiva pacientes.
-- Paciente: consulta y edita solamente su perfil. Los límites se aplican tanto en la API como en las funciones/procedimientos.
-- Una Persona puede tener perfiles de paciente, médico y usuario. Al registrar desde el módulo un documento ya existente sin perfil de paciente, se reutiliza la Persona si sus nombres, apellidos, fecha de nacimiento y sexo coinciden exactamente. No se sobrescriben automáticamente sus contactos en ese caso; pueden editarse después.
-- El registro público rechaza documentos existentes; no permite apropiarse de una Persona previamente registrada por el laboratorio. Vincular una cuenta nueva a un paciente existente requiere un futuro flujo de invitación/verificación.
-- La desactivación conserva datos e historial; afecta a Paciente, sin desactivar otros perfiles de la Persona.
-- El modal de pacientes está centrado y permite desplazarse dentro de él en pantallas pequeñas. Al escribir una cédula válida, busca la Persona y completa su identificación y contactos. Los datos encontrados quedan en lectura durante el alta para reutilizar la ficha sin sobrescribirla; luego pueden modificarse desde Editar. Si ya tiene perfil de paciente, informa el duplicado y no permite registrar otro.
-- La búsqueda de Persona requiere sesión y permisos de crear/consultar pacientes con alcance `todos`, verificados también en PostgreSQL. No se expone en el registro público.
-- Los permisos efectivos se obtienen de UsuarioRol → Rol → RolPermiso → Permiso → Modulo/Accion en cada solicitud. No se confía en permisos guardados en el navegador ni en un rol fijo dentro del JWT. La pantalla de administración de roles queda para otra entrega; ya pueden configurarse en la base.
-- La instalación inicial asigna al administrador permisos de pacientes con alcance `todos`, y al paciente consultar/editar con alcance `propios`. Laboratorista y contador se preparan sin permisos sobre pacientes. Reinstalar los procedimientos no restablece permisos ya configurados.
-- Auditoría transaccional de registro, edición y cambios de estado. No se escriben contraseñas ni hashes en auditoría.
+```powershell
+npm.cmd run dev
+```
 
-## Base de datos y procedimientos
+Después de la configuración inicial también puedes utilizar `instalar-bd.cmd` para instalar las rutinas e `iniciar.cmd` para iniciar el servidor.
 
-La conexión usa variables `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`. El nombre de la base conserva exactamente `bdLaboratorio` y las tablas conservan nombres como `"Persona"` e `"idPersona"`.
+### 5. Crear la primera cuenta
 
-`sql/01_esquema_referencia.sql` es una copia del esquema generado desde el modelo lógico actualizado; **solo sirve para una base vacía de pruebas o una instalación nueva**. No lo ejecutes de nuevo sobre tu base ya creada.
+Si no existen usuarios, la aplicación muestra el registro inicial y la primera cuenta recibe el rol administrador. No hay credenciales predeterminadas. Los registros públicos posteriores reciben el rol paciente y no pueden elegir un rol privilegiado.
 
-`sql/02_procedimientos.sql` agrega:
+El administrador puede gestionar pacientes. El usuario paciente consulta y edita su propio perfil según sus permisos. El catálogo de roles y permisos está preparado en la base; la versión actual no incluye una pantalla para administrarlos.
 
-| Rutina | Uso |
-|---|---|
-| sp_registrar_usuario | Registro y asignación segura del rol inicial |
-| sp_registrar_acceso | Fecha del último login |
-| sp_guardar_paciente | Alta/edición y auditoría |
-| sp_cambiar_estado_paciente | Baja lógica/reactivación y auditoría |
-| sp_validar_persona | Validación básica en PostgreSQL |
-| fn_usuario_login / fn_usuario_sesion | Lectura de cuenta y permisos |
-| fn_tiene_permiso | Autorización por módulo, acción y alcance |
-| fn_buscar_pacientes / fn_obtener_paciente | Consultas limitadas por permisos |
-| fn_persona_por_documento | Datos para autollenado del alta, con autorización |
+## Ejecutar las pruebas unitarias
 
-Las escrituras utilizan `CALL` con parámetros; las consultas utilizan funciones almacenadas. Los cambios de Persona, Paciente, roles y auditoría se confirman o revierten juntos. Se agrega un índice único sobre el nombre de usuario en minúsculas. Si tu base ya contiene usuarios que solo se diferencian en mayúsculas, resuelve esos duplicados antes de instalar.
-
-## Sesión y despliegue
-
-Contraseñas con bcrypt (costo 12), JWT en cookie HttpOnly/SameSite Strict, límite de intentos, validación en servidor, consultas parametrizadas, cabeceras Helmet y comprobación de Origin en todas las escrituras. La contraseña admite símbolos, espacios y tildes: requiere 10 caracteres o más y como máximo 72 bytes, sin reglas obligatorias de combinación. El formulario muestra coincidencia y requisitos sin enviar la contraseña al servidor mientras se escribe. No recorta ni transforma la contraseña.
-
-El icono del ojo muestra/oculta la contraseña en registro, confirmación y login. El medidor usa rojo, naranja, amarillo y verde e incluye una etiqueta textual accesible. Es una estimación local basada en longitud, variedad y patrones comunes; no consulta servicios externos ni añade restricciones a la política. Una contraseña que cumple los mínimos puede tener una estimación baja.
-
-Login y registro tienen contadores separados: el login limita 20 accesos fallidos por IP cada 15 minutos; el registro limita 20 cuentas completadas por IP cada 15 minutos. Los errores de validación no consumen esas cuotas y los inicios de sesión exitosos no consumen la cuota de login. Sigue existiendo un límite general de 180 solicitudes por minuto.
-
-Al elegir Cédula se verifica longitud de 10 dígitos, provincia 01–24 o serie exterior 30, tercer dígito y módulo 10, con las mismas reglas en navegador, API y PostgreSQL. Pasaporte/Otro conserva la validación alfanumérica. Es una comprobación de estructura y dígito verificador, no una consulta de identidad al Registro Civil. Referencias: [Registro Civil](https://www.registrocivil.gob.ec/preguntas-frecuentes-cedulacion/), [Gobierno Electrónico, casos de serie 30](https://gitlab.gobiernoelectronico.gob.ec/mintel/ge/rutr/gobec/-/issues/597), [INEC, módulo 10](https://www.ecuadorencifras.gob.ec/documentos/web-inec/Bibliotecas/Libros/Metod_para_transformar_registros_admin_en_registros_estad.pdf).
-
-La sesión dura hasta dos horas; al cerrar sesión se invalida en esta instancia y al reiniciar el servidor se cierran todas las sesiones. Este funcionamiento está pensado para una única instancia local.
-
-`APP_ORIGIN` debe coincidir con la dirección desde la que abres la aplicación; usa `http://localhost:3000`, no una dirección distinta. En despliegue público configura un proxy con HTTPS/TLS, `NODE_ENV=production`, un origen HTTPS y un usuario de PostgreSQL específico para la aplicación. Las cookies se marcan Secure en producción. No incluye certificados ni despliegue público.
-
-## Pruebas
+Estas pruebas funcionan sin iniciar Express, sin una base de datos real y sin configurar `.env`:
 
 ```powershell
 npm.cmd test
-npm.cmd run test:integration
-npm.cmd run test:e2e
 ```
 
-Las dos últimas necesitan `.env.test` con una **base aislada cuyo nombre empiece por medilab_test** y las tablas del esquema de referencia instaladas. Para navegador configura también `PORT=3100`, `APP_ORIGIN=http://localhost:3100` y un JWT_SECRET de prueba de 32 caracteres o más; instala Chromium con `npx.cmd playwright install chromium`. Los tests limpian solamente la base de pruebas; se niegan a ejecutarse contra bdLaboratorio. No se entrega `.env.test` apuntando a tu base real.
+El comando equivalente es:
 
-Verificaciones realizadas: 5 pruebas de validación, 1 regresión de límite de intentos, 7 de integración con PostgreSQL real y 3 recorridos de navegador. Incluyen contraseñas con símbolos/tildes/espacios, coincidencia exacta, cédula incorrecta y correcta, verificación en SQL, corrección de más de 20 formularios sin bloqueo del registro, registro inicial, alta/edición/baja de pacientes, login incorrecto, registro posterior con acceso propio y vista móvil. También comprueban los niveles del medidor, el ojo, el centrado del modal y el autollenado por cédula sin duplicar Persona ni Paciente, restringido por permisos. Capturas en `evidencias/` con datos ficticios de prueba.
+```powershell
+npm.cmd run test:unitarias
+```
 
-Esta entrega no incluye exámenes, órdenes, resultados, recuperación por correo, gestión visual de roles ni activación de cuentas de pacientes preexistentes.
+La suite contiene **60 casos sobre 20 unidades del backend**, tres por unidad. Los casos utilizan identificadores como `TC-CEDULA-01`, `TC-CLAVE-01` y `TC-GUARDAR-01`. Las dependencias de persistencia y las operaciones de hash se simulan para comprobar cada unidad de forma aislada.
 
-## Estructura
+Para ejecutar un caso individual:
 
-`src/`: API, autenticación y validaciones. `public/`: interfaz. `styles/`: Tailwind y CSS. `sql/`: esquema de referencia y rutinas. `scripts/`: instalación. `tests/`: validación, integración y Playwright.
+```powershell
+node --test --test-name-pattern="^TC-CEDULA-01 -" tests/unitarias/backend.test.js
+```
 
-Tecnologías tomadas de la sección 6.4 del documento académico FUNDAMENTOS DE VERIFICACIÓN Y VALIDACIÓN DE SOFTWARE, proporcionado para este proyecto.
+Los escenarios y sus datos se encuentran en `tests/casos-unitarios.js`; el registro de pruebas, las aserciones y la medición de tiempo están en `tests/unitarias/backend.test.js`. La ejecución guarda los resultados en `evidencias/unitarias/resultados.json`; ese archivo se genera localmente y no se versiona.
+
+## Otras comprobaciones del proyecto
+
+Estas suites se conservan como comprobaciones complementarias y no forman parte del conteo de los 60 casos unitarios:
+
+| Comando | Comprobación |
+| --- | --- |
+| `npm.cmd run test:componentes` | Aplicación y rutas HTTP con persistencia simulada. |
+| `npm.cmd run test:regresion` | Validaciones anteriores y límite de intentos de acceso y registro. |
+| `npm.cmd run test:integration` | Integración con PostgreSQL en una base de pruebas aislada. |
+| `npm.cmd run test:e2e` | Recorridos de la interfaz con Playwright. |
+
+Las pruebas de integración y navegador requieren un archivo `.env.test` y una base exclusiva cuyo nombre comience por `medilab_test`, con las tablas del esquema de referencia y las rutinas instaladas. Ese prefijo se conserva por compatibilidad con la protección de las pruebas. No deben apuntar a `bdLaboratorio`. Para el navegador se utiliza `PORT=3100`, `APP_ORIGIN=http://localhost:3100` y un secreto JWT de prueba. Instala Chromium con `npx.cmd playwright install chromium` si vas a ejecutar Playwright.
+
+## Estructura principal
+
+```text
+src/                       Backend, servicios, seguridad y validaciones
+public/                    Interfaz y recursos del navegador
+styles/                    Estilos de Tailwind CSS
+sql/                       Esquema y rutinas de PostgreSQL
+scripts/                   Instalación de rutinas
+tests/casos-unitarios.js    Escenarios de los 60 casos unitarios
+tests/unitarias/           Ejecución de las pruebas unitarias
+tests/componentes/         Comprobaciones HTTP complementarias
+tests/browser/             Recorridos con Playwright
+.env.example               Plantilla de configuración sin credenciales reales
+```
+
+## Problemas habituales al iniciar
+
+- **No se conecta a PostgreSQL:** comprueba que el servicio esté iniciado y revisa `PGHOST`, `PGPORT`, `PGUSER` y `PGPASSWORD` en `.env`.
+- **No encuentra las tablas:** conecta pgAdmin a `bdLaboratorio` y comprueba que se haya instalado el esquema.
+- **No encuentra una función o procedimiento:** ejecuta `npm.cmd run db:install` después de crear las tablas.
+- **Rechaza el secreto JWT:** sustituye el marcador de `.env.example` por un secreto aleatorio de al menos 32 caracteres.
+- **Rechaza el origen de una solicitud:** abre la aplicación usando exactamente la dirección de `APP_ORIGIN`; por defecto, `http://localhost:3000`.
+
+El alcance implementado actualmente es acceso, registro y pacientes. Los módulos de exámenes, órdenes, resultados, recuperación por correo y administración visual de roles quedan pendientes.

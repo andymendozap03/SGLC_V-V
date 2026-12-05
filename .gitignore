@@ -17,3 +17,9 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Resultados y utilidades locales de la tarea
+evidencias/unitarias/
+evidencias/capturas-consola/
+/preparar-capturas.ps1
+*.backup.js

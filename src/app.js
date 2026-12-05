@@ -7,7 +7,9 @@ import jwt from 'jsonwebtoken';
 import { randomBytes as generarBytesAleatorios } from 'node:crypto';
 import { fileURLToPath as rutaDesdeURL } from 'node:url';
 import { ZodError } from 'zod';
-import { esquemaRegistro, esquemaAcceso, esquemaPersona, esquemaDocumento, esquemaIdentificador, esquemaBusqueda, esquemaEstadoPaciente } from './validation.js';
+import { crearServicios } from './servicios.js';
+import { puede, validarSecreto, revocarSesion } from './seguridad.js';
+import { esquemaRegistro, esquemaAcceso, esquemaDocumento } from './validation.js';
 
 // No atribuir todos los errores internos a una indisponibilidad de PostgreSQL.
 function respuestaErrorNoClasificado(error) {
@@ -19,13 +21,14 @@ function respuestaErrorNoClasificado(error) {
 }
 
 export function crearAplicacion({ conexiones, secreto, origen = 'http://localhost:3000', produccion = false, limitarIntentos = true }) {
-  if (!secreto || secreto.length < 32 || secreto.startsWith('REEMPLAZAR')) throw new Error('Configura JWT_SECRET con un valor aleatorio de al menos 32 caracteres.');
+  validarSecreto(secreto);
   const aplicacion = express();
   const sesionesRevocadas = new Map();
   // Las sesiones de este prototipo de una instancia terminan al reiniciar el servidor.
   const secretoFirma = secreto + ':' + generarBytesAleatorios(32).toString('hex');
   const cookieSesion = { httpOnly: true, secure: produccion, sameSite: 'strict', path: '/' };
   const hashSimulado = bcrypt.hashSync(generarBytesAleatorios(32).toString('hex'), 12);
+  const servicios = crearServicios({ conexiones, generarHash: bcrypt.hash, compararHash: bcrypt.compare, hashSimulado });
   aplicacion.disable('x-powered-by');
   aplicacion.use(helmet({ strictTransportSecurity: produccion ? undefined : false }));
   aplicacion.use(express.json({ limit: '24kb' }));
@@ -56,41 +59,29 @@ export function crearAplicacion({ conexiones, secreto, origen = 'http://localhos
       if (sesionesRevocadas.has(contenidoToken.jti)) throw new Error('Sesión revocada');
       solicitudHttp.sesion = contenidoToken;
     } catch { return respuestaHttp.status(401).json({ message: 'Inicia sesión para continuar.' }); }
-    const resultado = await conexiones.query('SELECT public.fn_usuario_sesion($1) AS usuario', [Number(solicitudHttp.sesion.sub)]);
-    solicitudHttp.usuario = resultado.rows[0].usuario;
+    solicitudHttp.usuario = await servicios.obtenerUsuarioSesion(solicitudHttp.sesion.sub);
     if (!solicitudHttp.usuario) return respuestaHttp.status(401).json({ message: 'La cuenta no está disponible.' });
     siguiente();
   };
-  const puede = (usuario, accion, todos = false) => usuario.permisos.some(permiso => permiso.modulo === 'pacientes' && permiso.accion === accion && (!todos || permiso.alcance === 'todos'));
   const exigirPermiso = (accion, todos = false) => (solicitudHttp, respuestaHttp, siguiente) => puede(solicitudHttp.usuario, accion, todos) ? siguiente() : respuestaHttp.status(403).json({ message: 'No tienes permiso para esta acción.' });
 
   aplicacion.get('/api/auth/status', async (solicitudHttp, respuestaHttp) => {
-    const { rows: filas } = await conexiones.query('SELECT EXISTS(SELECT 1 FROM public."Usuario") AS configured');
-    respuestaHttp.json({ necesitaAdministrador: !filas[0].configured });
+    respuestaHttp.json(await servicios.consultarEstadoInicial());
   });
   aplicacion.post('/api/auth/register', async (solicitudHttp, respuestaHttp) => {
-    const datos = solicitudHttp.registroValidado || esquemaRegistro.parse(solicitudHttp.body);
-    const hash = await bcrypt.hash(datos.contrasena, 12);
-    const { contrasena, confirmarContrasena, ...persona } = datos;
-    const { rows: filas } = await conexiones.query('CALL public.sp_registrar_usuario($1::jsonb, $2::text, NULL::integer, NULL::boolean)', [JSON.stringify(persona), hash]);
-    emitirSesion(respuestaHttp, filas[0].p_id_usuario);
-    respuestaHttp.status(201).json({ esAdministrador: filas[0].p_es_administrador });
+    const resultado = await servicios.registrarUsuario(solicitudHttp.registroValidado || solicitudHttp.body);
+    emitirSesion(respuestaHttp, resultado.idUsuario);
+    respuestaHttp.status(201).json({ esAdministrador: resultado.esAdministrador });
   });
   aplicacion.post('/api/auth/login', async (solicitudHttp, respuestaHttp) => {
-    const datos = solicitudHttp.accesoValidado || esquemaAcceso.parse(solicitudHttp.body);
-    const { rows: filas } = await conexiones.query('SELECT public.fn_usuario_login($1) AS usuario', [datos.nombreUsuario]);
-    const usuario = filas[0].usuario;
-    const valido = await bcrypt.compare(datos.contrasena, usuario?.contrasenaHash || hashSimulado);
-    if (!usuario || !valido) return respuestaHttp.status(401).json({ message: 'Usuario o contraseña incorrectos.' });
-    await conexiones.query('CALL public.sp_registrar_acceso($1)', [usuario.idUsuario]);
-    emitirSesion(respuestaHttp, usuario.idUsuario);
+    const idUsuario = await servicios.verificarCredenciales(solicitudHttp.accesoValidado || solicitudHttp.body);
+    if (idUsuario === null) return respuestaHttp.status(401).json({ message: 'Usuario o contraseña incorrectos.' });
+    emitirSesion(respuestaHttp, idUsuario);
     respuestaHttp.json({ message: 'Sesión iniciada.' });
   });
   aplicacion.get('/api/auth/session', autenticar, (solicitudHttp, respuestaHttp) => respuestaHttp.json(solicitudHttp.usuario));
   aplicacion.post('/api/auth/logout', autenticar, (solicitudHttp, respuestaHttp) => {
-    const ahora = Date.now() / 1000;
-    for (const [identificador, expiracion] of sesionesRevocadas) if (expiracion <= ahora) sesionesRevocadas.delete(identificador);
-    sesionesRevocadas.set(solicitudHttp.sesion.jti, solicitudHttp.sesion.exp);
+    revocarSesion(sesionesRevocadas, solicitudHttp.sesion, Date.now() / 1000);
     respuestaHttp.clearCookie('medilab_session', cookieSesion).json({ message: 'Sesión cerrada.' });
   });
   aplicacion.get('/api/personas/por-documento', autenticar, exigirPermiso('crear', true), exigirPermiso('consultar', true), async (solicitudHttp, respuestaHttp) => {
@@ -99,29 +90,21 @@ export function crearAplicacion({ conexiones, secreto, origen = 'http://localhos
     respuestaHttp.json({ persona: filas[0].persona });
   });
   aplicacion.get('/api/pacientes', autenticar, exigirPermiso('consultar'), async (solicitudHttp, respuestaHttp) => {
-    const { q: busqueda, page: pagina, estado } = esquemaBusqueda.parse(solicitudHttp.query);
-    const { rows: filas } = await conexiones.query('SELECT public.fn_buscar_pacientes($1,$2,$3,$4) AS resultado', [solicitudHttp.usuario.idUsuario, busqueda, pagina, estado]);
-    respuestaHttp.json(filas[0].resultado);
+    respuestaHttp.json(await servicios.listarPacientes(solicitudHttp.usuario.idUsuario, solicitudHttp.query));
   });
   aplicacion.get('/api/pacientes/:id', autenticar, exigirPermiso('consultar'), async (solicitudHttp, respuestaHttp) => {
-    const { rows: filas } = await conexiones.query('SELECT public.fn_obtener_paciente($1,$2) AS paciente', [solicitudHttp.usuario.idUsuario, esquemaIdentificador.parse(solicitudHttp.params.id)]);
-    if (!filas[0].paciente) return respuestaHttp.status(404).json({ message: 'Paciente no encontrado.' });
-    respuestaHttp.json(filas[0].paciente);
+    const paciente = await servicios.obtenerPaciente(solicitudHttp.usuario.idUsuario, solicitudHttp.params.id);
+    if (!paciente) return respuestaHttp.status(404).json({ message: 'Paciente no encontrado.' });
+    respuestaHttp.json(paciente);
   });
   aplicacion.post('/api/pacientes', autenticar, exigirPermiso('crear', true), async (solicitudHttp, respuestaHttp) => {
-    const datos = esquemaPersona.parse(solicitudHttp.body);
-    const { rows: filas } = await conexiones.query('CALL public.sp_guardar_paciente($1,NULL::integer,$2::jsonb,NULL::integer)', [solicitudHttp.usuario.idUsuario, JSON.stringify(datos)]);
-    respuestaHttp.status(201).json({ idPaciente: filas[0].p_resultado });
+    respuestaHttp.status(201).json(await servicios.guardarPaciente(solicitudHttp.usuario.idUsuario, null, solicitudHttp.body));
   });
   aplicacion.put('/api/pacientes/:id', autenticar, exigirPermiso('editar'), async (solicitudHttp, respuestaHttp) => {
-    const datos = esquemaPersona.parse(solicitudHttp.body);
-    const { rows: filas } = await conexiones.query('CALL public.sp_guardar_paciente($1,$2,$3::jsonb,NULL::integer)', [solicitudHttp.usuario.idUsuario, esquemaIdentificador.parse(solicitudHttp.params.id), JSON.stringify(datos)]);
-    respuestaHttp.json({ idPaciente: filas[0].p_resultado });
+    respuestaHttp.json(await servicios.guardarPaciente(solicitudHttp.usuario.idUsuario, solicitudHttp.params.id, solicitudHttp.body));
   });
   aplicacion.patch('/api/pacientes/:id/estado', autenticar, exigirPermiso('activar', true), async (solicitudHttp, respuestaHttp) => {
-    const datos = esquemaEstadoPaciente.parse(solicitudHttp.body);
-    await conexiones.query('CALL public.sp_cambiar_estado_paciente($1,$2,$3)', [solicitudHttp.usuario.idUsuario, esquemaIdentificador.parse(solicitudHttp.params.id), datos.activo]);
-    respuestaHttp.json({ message: 'Estado actualizado.' });
+    respuestaHttp.json(await servicios.cambiarEstadoPaciente(solicitudHttp.usuario.idUsuario, solicitudHttp.params.id, solicitudHttp.body));
   });
   aplicacion.use('/api', (solicitudHttp, respuestaHttp) => respuestaHttp.status(404).json({ message: 'Ruta no encontrada.' }));
   aplicacion.use(express.static(rutaDesdeURL(new URL('../public', import.meta.url)), { index: 'index.html' }));
