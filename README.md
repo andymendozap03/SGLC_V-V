@@ -1,43 +1,38 @@
 # Sistema de Gestión de Laboratorio Clínico (SGLC)
 
-Aplicación web parametrizable para la gestión de un laboratorio clínico. La versión actual incluye registro, inicio y cierre de sesión, permisos por roles y gestión de pacientes: búsqueda, registro, edición, activación y desactivación.
-
-El frontend utiliza HTML, CSS, JavaScript y Tailwind CSS. El backend está desarrollado con JavaScript, Node.js y Express; utiliza PostgreSQL, funciones y procedimientos almacenados, Zod, bcryptjs y JWT.
+Aplicación web con backend **Python + FastAPI**, PostgreSQL y procedimientos almacenados. Incluye registro, inicio/cierre de sesión y gestión de pacientes. El frontend conserva JavaScript y Tailwind CSS.
 
 ## Requisitos
 
-- Node.js 22 o posterior, con npm. Las pruebas unitarias se verificaron con Node.js 24.22.0.
-- PostgreSQL; la base del proyecto se ha utilizado con PostgreSQL 19.
-- pgAdmin o un cliente SQL para preparar la base de datos.
-- Git para descargar el repositorio y, opcionalmente, Visual Studio Code.
+- Python 3.12 o superior; migración verificada con Python 3.12.
+- PostgreSQL: se verificó con la versión 19.
+- Node.js 22 o superior, solo para compilar CSS y ejecutar las pruebas del navegador.
 
-## Instalación y ejecución en Windows
+## Instalación en Windows
 
-Los comandos siguientes se ejecutan en PowerShell. Se utiliza `npm.cmd` para llamar directamente al ejecutable de npm en Windows.
-
-### 1. Descargar el proyecto
+Desde PowerShell, abre la carpeta del proyecto:
 
 ```powershell
-git clone https://github.com/andymendozap03/SGLC_V-V.git
-cd SGLC_V-V
-npm.cmd ci
+cd "C:\Users\Andy Mendoza\Videos\SGLC_V-V"
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
 ```
 
-Si ya tienes el repositorio, abre una terminal en su carpeta. Ejecuta `npm.cmd ci` para instalar las dependencias registradas en `package-lock.json`.
+`requirements-lock.txt` contiene las versiones verificadas de ejecución y de las herramientas HTTP de pruebas. Para resolver versiones compatibles nuevas, se pueden usar `requirements.txt` (ejecución) y `requirements-dev.txt` (desarrollo).
 
-### 2. Configurar el archivo `.env`
+Si ya existe `.venv`, no necesitas crearlo de nuevo. Los comandos con la ruta completa del entorno funcionan sin activar PowerShell ni cambiar su política de ejecución.
 
-Crea el archivo local a partir del ejemplo, si todavía no existe:
+## Configuración
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
-Configura la conexión de PostgreSQL y el secreto de la sesión:
+Configura los valores de tu equipo:
 
 ```dotenv
-NODE_ENV=development
+APP_ENV=development
 HOST=127.0.0.1
 PORT=3000
 APP_ORIGIN=http://localhost:3000
@@ -49,117 +44,129 @@ PGPASSWORD=TU_CONTRASENA_DE_POSTGRESQL
 JWT_SECRET=TU_SECRETO_ALEATORIO_DE_AL_MENOS_32_CARACTERES
 ```
 
-Sustituye los dos últimos valores por los de tu instalación. Puedes generar un secreto aleatorio con:
+Genera un secreto con:
 
 ```powershell
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Copia el resultado en `JWT_SECRET`. El servidor rechaza secretos de menos de 32 caracteres o que comiencen por `REEMPLAZAR`. Si la contraseña de PostgreSQL contiene espacios o `#`, escribe el valor entre comillas dobles en `.env`.
+El `.env` existente sigue siendo válido: se conservan las variables `PG*`, `JWT_SECRET`, `PORT`, `HOST` y `APP_ORIGIN`. `NODE_ENV=production` también se admite por compatibilidad; se recomienda `APP_ENV=production`. No subas contraseñas, `.env`, `.env.test` ni `.venv` al repositorio.
 
-El archivo `.env` es privado y está excluido de Git; `.env.example` contiene únicamente valores de ejemplo.
+## Base de datos
 
-### 3. Preparar la base de datos
+La migración reutiliza las tablas y procedimientos existentes. Si `bdLaboratorio` ya está instalada, **no recrees el esquema**: no hay que migrar usuarios, pacientes ni contraseñas.
 
-**Instalación nueva:** crea la base en pgAdmin con el nombre exacto `bdLaboratorio`. También puedes ejecutar, conectado a la base `postgres`:
+Solo para una instalación nueva, en pgAdmin conectado a `postgres` ejecuta:
 
 ```sql
 CREATE DATABASE "bdLaboratorio";
 ```
 
-Después, conecta el Query Tool a `bdLaboratorio`, abre `sql/01_esquema_referencia.sql` y ejecútalo para crear las tablas. Este archivo se utiliza únicamente en una base vacía.
-
-**Si la base y sus tablas ya existen:** conserva esa estructura y omite el paso anterior.
-
-En ambos casos, instala las funciones, procedimientos y permisos iniciales desde la carpeta del proyecto:
+Después, conectado a la nueva base vacía, ejecuta `sql/01_esquema_referencia.sql`. Para instalar o actualizar las rutinas:
 
 ```powershell
-npm.cmd run db:install
+.\.venv\Scripts\python.exe -m scripts.instalar_bd
 ```
 
-Este comando utiliza la conexión del archivo `.env` y ejecuta `sql/02_procedimientos.sql`. No crea la base ni las tablas. También puedes ejecutar ese archivo SQL desde pgAdmin conectado a `bdLaboratorio`.
+Este comando instala `sql/02_procedimientos.sql`; no crea la base ni las tablas y no borra registros.
 
-### 4. Preparar los estilos e iniciar el servidor
+## Ejecutar el proyecto
 
 ```powershell
+.\.venv\Scripts\python.exe -m src.server
+```
+
+Abre **http://localhost:3000**. También puedes ejecutar `iniciar.cmd`. Para detenerlo, presiona `Ctrl+C`.
+
+El frontend compilado ya está incluido en `public/assets/app.css`. Si modificas los estilos:
+
+```powershell
+npm.cmd ci
 npm.cmd run build:css
-npm.cmd start
 ```
 
-Abre **http://localhost:3000** y deja la terminal del servidor abierta. Para detenerlo, presiona **Ctrl+C**.
+Cuando no existen usuarios, aparece el registro inicial. El primer usuario es administrador y los siguientes se registran como pacientes; la asignación inicial sigue realizándose de forma atómica en PostgreSQL. No existen cuentas predeterminadas.
 
-Para desarrollar con reinicio automático al modificar archivos del servidor:
+Los pacientes consultan/editan sus propios datos según los permisos asignados. El administrador puede gestionar pacientes, activar/desactivar registros y reutilizar personas existentes por documento. Se conservan las contraseñas bcrypt, las cookies HttpOnly, la caducidad de dos horas, la revocación al cerrar sesión, la consulta de permisos en vivo y los límites de intentos.
+
+El prototipo utiliza **una instancia y un proceso**; las sesiones se invalidan al reiniciar el servidor, igual que antes. Para producción, usa HTTPS y `APP_ENV=production`.
+
+## Pruebas unitarias con unittest
+
+Se mantienen **60 casos, 20 unidades y 3 casos por unidad**, con los mismos códigos `TC-NOMBRE-01`, `02` y `03` de la versión anterior. Se ejecutan directamente sobre Python, sin servidor HTTP, PostgreSQL ni `.env`:
 
 ```powershell
-npm.cmd run dev
+.\.venv\Scripts\python.exe -m unittest tests.unitarias.test_backend -v
 ```
 
-Después de la configuración inicial también puedes utilizar `instalar-bd.cmd` para instalar las rutinas e `iniciar.cmd` para iniciar el servidor.
-
-### 5. Crear la primera cuenta
-
-Si no existen usuarios, la aplicación muestra el registro inicial y la primera cuenta recibe el rol administrador. No hay credenciales predeterminadas. Los registros públicos posteriores reciben el rol paciente y no pueden elegir un rol privilegiado.
-
-El administrador puede gestionar pacientes. El usuario paciente consulta y edita su propio perfil según sus permisos. El catálogo de roles y permisos está preparado en la base; la versión actual no incluye una pantalla para administrarlos.
-
-## Ejecutar las pruebas unitarias
-
-Estas pruebas funcionan sin iniciar Express, sin una base de datos real y sin configurar `.env`:
+Una prueba individual:
 
 ```powershell
-npm.cmd test
+.\.venv\Scripts\python.exe -m unittest tests.unitarias.test_backend.PruebasBackend.test_TC_CEDULA_01 -v
 ```
 
-El comando equivalente es:
+Los casos se definen en `tests/casos_unitarios.json`. Las únicas adaptaciones de los resultados esperados son los nombres de las excepciones propias de Python (`ErrorValidacion` y `ValueError`). Se verifican los mismos resultados, parámetros SQL y llamadas al hash que antes.
+
+El ejecutor guarda resultados reales y tiempos en `evidencias/unitarias/resultados-python.json`. Se puede elegir otro destino con la variable `SGLC_RESULTADOS`. Las evidencias antiguas de Node corresponden a aquella versión, no a Python.
+
+## Comprobaciones complementarias
+
+Las comprobaciones HTTP usan **unittest + TestClient de FastAPI**. No forman parte de los 60 casos unitarios:
 
 ```powershell
-npm.cmd run test:unitarias
+.\.venv\Scripts\python.exe -m unittest tests.componentes.test_api -v
 ```
 
-La suite contiene **60 casos sobre 20 unidades del backend**, tres por unidad. Los casos utilizan identificadores como `TC-CEDULA-01`, `TC-CLAVE-01` y `TC-GUARDAR-01`. Las dependencias de persistencia y las operaciones de hash se simulan para comprobar cada unidad de forma aislada.
-
-Para ejecutar un caso individual:
+Para ejecutar las unitarias y las comprobaciones HTTP:
 
 ```powershell
-node --test --test-name-pattern="^TC-CEDULA-01 -" tests/unitarias/backend.test.js
+.\.venv\Scripts\python.exe -m unittest tests.unitarias.test_backend tests.componentes.test_api -v
 ```
 
-Los escenarios y sus datos se encuentran en `tests/casos-unitarios.js`; el registro de pruebas, las aserciones y la medición de tiempo están en `tests/unitarias/backend.test.js`. La ejecución guarda los resultados en `evidencias/unitarias/resultados.json`; ese archivo se genera localmente y no se versiona.
+### Integración con PostgreSQL
 
-## Otras comprobaciones del proyecto
+Usa exclusivamente una base separada cuyo nombre comience por `medilab_test`, con el esquema de `sql/01_esquema_referencia.sql` ya creado. Configura `.env.test` con sus credenciales y, para el navegador, `PORT=3100` y `APP_ORIGIN=http://localhost:3100`.
 
-Estas suites se conservan como comprobaciones complementarias y no forman parte del conteo de los 60 casos unitarios:
+```powershell
+.\.venv\Scripts\python.exe -m scripts.probar_integracion
+```
 
-| Comando | Comprobación |
-| --- | --- |
-| `npm.cmd run test:componentes` | Aplicación y rutas HTTP con persistencia simulada. |
-| `npm.cmd run test:regresion` | Validaciones anteriores y límite de intentos de acceso y registro. |
-| `npm.cmd run test:integration` | Integración con PostgreSQL en una base de pruebas aislada. |
-| `npm.cmd run test:e2e` | Recorridos de la interfaz con Playwright. |
+Estas pruebas **reinician los datos de la base de pruebas** y rechazan cualquier nombre que no empiece por `medilab_test`. No las configures contra una base con información que quieras conservar. Cubren el primer administrador concurrente, acceso, pacientes, auditoría, permisos, duplicados, autollenado y cierre de sesión.
 
-Las pruebas de integración y navegador requieren un archivo `.env.test` y una base exclusiva cuyo nombre comience por `medilab_test`, con las tablas del esquema de referencia y las rutinas instaladas. Ese prefijo se conserva por compatibilidad con la protección de las pruebas. No deben apuntar a `bdLaboratorio`. Para el navegador se utiliza `PORT=3100`, `APP_ORIGIN=http://localhost:3100` y un secreto JWT de prueba. Instala Chromium con `npx.cmd playwright install chromium` si vas a ejecutar Playwright.
+### Navegador con Playwright
 
-## Estructura principal
+```powershell
+npm.cmd ci
+npx.cmd playwright install chromium
+$env:SGLC_PYTHON = (Resolve-Path .\.venv\Scripts\python.exe).Path
+npm.cmd run test:e2e
+```
+
+Playwright levanta el backend Python con `.env.test` y prepara únicamente la base de pruebas. Conserva los recorridos de registro, pacientes, validaciones, modal centrado y vistas de escritorio/móvil.
+
+## Organización
 
 ```text
-src/                       Backend, servicios, seguridad y validaciones
-public/                    Interfaz y recursos del navegador
-styles/                    Estilos de Tailwind CSS
-sql/                       Esquema y rutinas de PostgreSQL
-scripts/                   Instalación de rutinas
-tests/casos-unitarios.js    Escenarios de los 60 casos unitarios
-tests/unitarias/           Ejecución de las pruebas unitarias
-tests/componentes/         Comprobaciones HTTP complementarias
-tests/browser/             Recorridos con Playwright
-.env.example               Plantilla de configuración sin credenciales reales
+src/app.py             API, sesiones, cookies y permisos HTTP
+src/servicios.py       Servicios de usuarios y pacientes
+src/validacion.py      Validación de documentos, formularios y filtros
+src/seguridad.py       Permisos, bcrypt y revocación
+src/db.py              Conexiones y consultas PostgreSQL
+src/server.py          Arranque con Uvicorn
+scripts/               Instalación de rutinas y utilidades de pruebas
+tests/unitarias/       60 pruebas con unittest
+tests/componentes/     Comprobaciones HTTP con unittest
+tests/integracion/     Pruebas opcionales contra PostgreSQL temporal
+tests/browser/         Recorridos del frontend con Playwright
+public/                Frontend existente
+sql/                   Esquema y procedimientos existentes
 ```
 
-## Problemas habituales al iniciar
+Las fuentes del backend anterior se conservan en un respaldo externo y en el historial de Git. El backend activo se ejecuta exclusivamente con Python. La función de publicación de resultados y el ejercicio de manejo de excepciones de clase quedan pendientes.
 
-- **No se conecta a PostgreSQL:** comprueba que el servicio esté iniciado y revisa `PGHOST`, `PGPORT`, `PGUSER` y `PGPASSWORD` en `.env`.
-- **No encuentra las tablas:** conecta pgAdmin a `bdLaboratorio` y comprueba que se haya instalado el esquema.
-- **No encuentra una función o procedimiento:** ejecuta `npm.cmd run db:install` después de crear las tablas.
-- **Rechaza el secreto JWT:** sustituye el marcador de `.env.example` por un secreto aleatorio de al menos 32 caracteres.
-- **Rechaza el origen de una solicitud:** abre la aplicación usando exactamente la dirección de `APP_ORIGIN`; por defecto, `http://localhost:3000`.
+## Problemas de inicio
 
-El alcance implementado actualmente es acceso, registro y pacientes. Los módulos de exámenes, órdenes, resultados, recuperación por correo y administración visual de roles quedan pendientes.
+- Si falta un módulo, instala `requirements-lock.txt` con el Python de `.venv`.
+- Si el secreto JWT no es válido, genera uno aleatorio de al menos 32 caracteres.
+- Si aparece un 503, revisa el servicio PostgreSQL, las variables `PG*` y que las rutinas estén instaladas.
+- Si el puerto 3000 está ocupado, cambia `PORT` y `APP_ORIGIN` juntos y abre la dirección correspondiente.

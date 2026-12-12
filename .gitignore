@@ -23,3 +23,12 @@ evidencias/unitarias/
 evidencias/capturas-consola/
 /preparar-capturas.ps1
 *.backup.js
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/

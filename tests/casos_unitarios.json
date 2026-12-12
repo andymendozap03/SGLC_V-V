@@ -1,0 +1,1615 @@
+{
+  "unidades": [
+    {
+      "id": "PU-01",
+      "nombre": "error_cedula",
+      "modulo": "Validación de documentos",
+      "archivo": "src/validacion.py",
+      "descripcion": "Comprueba la estructura y el dígito verificador de la cédula.",
+      "reglas": "Cadena de 10 dígitos; provincias 01-24 o serie 30; tercer dígito y módulo 10.",
+      "parametros": "valor: cadena.",
+      "comportamiento": "Cadena vacía para una cédula admitida; mensaje cuando incumple una regla.",
+      "nombreAnterior": "errorCedula"
+    },
+    {
+      "id": "PU-02",
+      "nombre": "error_contrasena",
+      "modulo": "Credenciales",
+      "archivo": "src/validacion.py",
+      "descripcion": "Comprueba la longitud y el tamaño de la contraseña.",
+      "reglas": "Mínimo 10 caracteres Unicode; máximo 72 bytes UTF-8.",
+      "parametros": "valor: cadena.",
+      "comportamiento": "Cadena vacía o mensaje de longitud.",
+      "nombreAnterior": "errorContrasena"
+    },
+    {
+      "id": "PU-03",
+      "nombre": "puede",
+      "modulo": "Autorización",
+      "archivo": "src/seguridad.py",
+      "descripcion": "Determina si un permiso habilita una acción sobre pacientes.",
+      "reglas": "Deben coincidir módulo y acción; todos=true exige alcance todos.",
+      "parametros": "usuario, accion y todos (booleano opcional).",
+      "comportamiento": "true cuando existe el permiso; false en caso contrario.",
+      "nombreAnterior": "puede"
+    },
+    {
+      "id": "PU-04",
+      "nombre": "validar_persona",
+      "modulo": "Personas",
+      "archivo": "src/validacion.py",
+      "descripcion": "Valida y normaliza los datos de una persona.",
+      "reglas": "Campos obligatorios; fecha real entre 1900 y hoy; correo, teléfono y longitudes válidas; sin campos extra.",
+      "parametros": "Objeto de persona detallado en cada ficha.",
+      "comportamiento": "Datos normalizados o errores asociados a los campos.",
+      "nombreAnterior": "esquemaPersona.safeParse"
+    },
+    {
+      "id": "PU-05",
+      "nombre": "validar_documento",
+      "modulo": "Documentos",
+      "archivo": "src/validacion.py",
+      "descripcion": "Valida tipo y número de documento.",
+      "reglas": "Tipo permitido; número alfanumérico con guiones; la cédula usa su verificador.",
+      "parametros": "tipoDocumento y numeroDocumento.",
+      "comportamiento": "Documento admitido o campos rechazados.",
+      "nombreAnterior": "esquemaDocumento.safeParse"
+    },
+    {
+      "id": "PU-06",
+      "nombre": "validar_registro",
+      "modulo": "Registro",
+      "archivo": "src/validacion.py",
+      "descripcion": "Valida los datos del registro de una cuenta.",
+      "reglas": "Usuario de 3-50 caracteres admitidos; contraseña válida y confirmación exacta; sin rol enviado por el cliente.",
+      "parametros": "Persona, nombreUsuario, contrasena y confirmarContrasena.",
+      "comportamiento": "Registro normalizado o campos rechazados.",
+      "nombreAnterior": "esquemaRegistro.safeParse"
+    },
+    {
+      "id": "PU-07",
+      "nombre": "validar_acceso",
+      "modulo": "Acceso",
+      "archivo": "src/validacion.py",
+      "descripcion": "Valida y normaliza las credenciales de acceso.",
+      "reglas": "Usuario no vacío de hasta 50 caracteres; contraseña de 1-200; sin campos extra.",
+      "parametros": "nombreUsuario y contrasena.",
+      "comportamiento": "Credenciales normalizadas o campos rechazados.",
+      "nombreAnterior": "esquemaAcceso.safeParse"
+    },
+    {
+      "id": "PU-08",
+      "nombre": "validar_identificador",
+      "modulo": "Identificadores",
+      "archivo": "src/validacion.py",
+      "descripcion": "Convierte un identificador a entero positivo.",
+      "reglas": "Entero entre 1 y 2147483647, inclusive.",
+      "parametros": "Valor numérico o cadena numérica.",
+      "comportamiento": "Entero convertido o rechazo.",
+      "nombreAnterior": "esquemaIdentificador.safeParse"
+    },
+    {
+      "id": "PU-09",
+      "nombre": "validar_busqueda",
+      "modulo": "Pacientes",
+      "archivo": "src/validacion.py",
+      "descripcion": "Valida los filtros y aplica valores predeterminados.",
+      "reglas": "Texto hasta 100; página 1-100000; estado todos, activos o inactivos.",
+      "parametros": "q, page y estado opcionales.",
+      "comportamiento": "Filtros normalizados o campos rechazados.",
+      "nombreAnterior": "esquemaBusqueda.safeParse"
+    },
+    {
+      "id": "PU-10",
+      "nombre": "validar_estado_paciente",
+      "modulo": "Pacientes",
+      "archivo": "src/validacion.py",
+      "descripcion": "Valida la activación o desactivación de pacientes.",
+      "reglas": "activo obligatorio y estrictamente booleano; sin campos extra.",
+      "parametros": "Objeto con activo.",
+      "comportamiento": "Estado admitido o rechazo.",
+      "nombreAnterior": "esquemaEstadoPaciente.safeParse"
+    },
+    {
+      "id": "PU-11",
+      "nombre": "validar_secreto",
+      "modulo": "Configuración",
+      "archivo": "src/seguridad.py",
+      "descripcion": "Impide iniciar el servidor con una clave JWT no configurada.",
+      "reglas": "Al menos 32 caracteres y sin prefijo REEMPLAZAR.",
+      "parametros": "secreto: cadena.",
+      "comportamiento": "No lanza error si cumple; excepción si incumple.",
+      "nombreAnterior": "validarSecreto"
+    },
+    {
+      "id": "PU-12",
+      "nombre": "consultar_estado_inicial",
+      "modulo": "Configuración inicial",
+      "archivo": "src/servicios.py",
+      "descripcion": "Determina si se necesita crear el primer administrador.",
+      "reglas": "Invierte el indicador de existencia de usuarios; propaga fallos de persistencia.",
+      "parametros": "Sin parámetros; respuesta simulada de la consulta.",
+      "comportamiento": "Objeto necesitaAdministrador o excepción.",
+      "nombreAnterior": "consultarEstadoInicial"
+    },
+    {
+      "id": "PU-13",
+      "nombre": "registrar_usuario",
+      "modulo": "Registro",
+      "archivo": "src/servicios.py",
+      "descripcion": "Valida el registro, genera el hash y solicita el alta.",
+      "reglas": "No envía contraseñas en el JSON; coste bcrypt 12; rol inicial decidido por el procedimiento.",
+      "parametros": "Objeto completo de registro; consultas y hash simulados.",
+      "comportamiento": "Identificador y condición de administrador, o excepción.",
+      "nombreAnterior": "registrarUsuario"
+    },
+    {
+      "id": "PU-14",
+      "nombre": "verificar_credenciales",
+      "modulo": "Autenticación",
+      "archivo": "src/servicios.py",
+      "descripcion": "Comprueba las credenciales y registra un acceso aceptado.",
+      "reglas": "No registra accesos fallidos; usuario inexistente usa hash de comparación simulado.",
+      "parametros": "Credenciales; consultas y comparación de hash simuladas.",
+      "comportamiento": "idUsuario o null; excepción ante datos inválidos o fallo de persistencia.",
+      "nombreAnterior": "verificarCredenciales"
+    },
+    {
+      "id": "PU-15",
+      "nombre": "obtener_usuario_sesion",
+      "modulo": "Sesiones",
+      "archivo": "src/servicios.py",
+      "descripcion": "Recupera al usuario vinculado a una sesión ya verificada.",
+      "reglas": "Identificador positivo válido; no valida ni emite el JWT.",
+      "parametros": "Identificador de usuario; respuesta simulada.",
+      "comportamiento": "Usuario, null o excepción.",
+      "nombreAnterior": "obtenerUsuarioSesion"
+    },
+    {
+      "id": "PU-16",
+      "nombre": "revocar_sesion",
+      "modulo": "Sesiones",
+      "archivo": "src/seguridad.py",
+      "descripcion": "Registra la revocación y elimina revocaciones vencidas.",
+      "reglas": "Elimina expiraciones menores o iguales a ahora; conserva las futuras.",
+      "parametros": "Mapa de revocaciones, sesión con jti y exp, ahora en segundos.",
+      "comportamiento": "Mapa actualizado; no necesita reloj real.",
+      "nombreAnterior": "revocarSesion"
+    },
+    {
+      "id": "PU-17",
+      "nombre": "listar_pacientes",
+      "modulo": "Pacientes",
+      "archivo": "src/servicios.py",
+      "descripcion": "Valida filtros y solicita la lista para el usuario autenticado.",
+      "reglas": "Respeta límites y valores predeterminados; transmite idUsuario a persistencia.",
+      "parametros": "idUsuario y objeto de filtros.",
+      "comportamiento": "Resultado de la consulta o excepción.",
+      "nombreAnterior": "listarPacientes"
+    },
+    {
+      "id": "PU-18",
+      "nombre": "obtener_paciente",
+      "modulo": "Pacientes",
+      "archivo": "src/servicios.py",
+      "descripcion": "Solicita un paciente por identificador válido.",
+      "reglas": "No consulta si el identificador es inválido; conserva el usuario solicitante.",
+      "parametros": "idUsuario e identificador de paciente.",
+      "comportamiento": "Paciente, null o excepción.",
+      "nombreAnterior": "obtenerPaciente"
+    },
+    {
+      "id": "PU-19",
+      "nombre": "guardar_paciente",
+      "modulo": "Pacientes",
+      "archivo": "src/servicios.py",
+      "descripcion": "Valida persona y solicita crear o editar un paciente.",
+      "reglas": "null indica alta; entero positivo indica edición; valida antes de consultar.",
+      "parametros": "idUsuario, identificador o null, objeto completo de persona.",
+      "comportamiento": "idPaciente o excepción.",
+      "nombreAnterior": "guardarPaciente"
+    },
+    {
+      "id": "PU-20",
+      "nombre": "cambiar_estado_paciente",
+      "modulo": "Pacientes",
+      "archivo": "src/servicios.py",
+      "descripcion": "Valida y solicita cambiar el estado de un paciente.",
+      "reglas": "Identificador positivo y activo booleano; no consulta con datos inválidos.",
+      "parametros": "idUsuario, identificador y objeto activo.",
+      "comportamiento": "Mensaje de confirmación o excepción.",
+      "nombreAnterior": "cambiarEstadoPaciente"
+    }
+  ],
+  "casos": [
+    {
+      "id": "TC-CEDULA-01",
+      "unidad": "PU-01",
+      "nombre": "Cédula válida",
+      "entrada": "1710034065",
+      "esperado": ""
+    },
+    {
+      "id": "TC-CEDULA-02",
+      "unidad": "PU-01",
+      "nombre": "Provincia fuera del rango",
+      "entrada": "2500000000",
+      "esperado": "La cédula debe iniciar con un código de provincia entre 01 y 24, o 30 para el exterior."
+    },
+    {
+      "id": "TC-CEDULA-03",
+      "unidad": "PU-01",
+      "nombre": "Dígito verificador incorrecto",
+      "entrada": "1710034066",
+      "esperado": "La cédula no es válida: revisa los números y el dígito verificador."
+    },
+    {
+      "id": "TC-CLAVE-01",
+      "unidad": "PU-02",
+      "nombre": "Nueve caracteres",
+      "entrada": "aaaaaaaaa",
+      "esperado": "La contraseña debe tener al menos 10 caracteres."
+    },
+    {
+      "id": "TC-CLAVE-02",
+      "unidad": "PU-02",
+      "nombre": "Exactamente diez caracteres",
+      "entrada": "aaaaaaaaaa",
+      "esperado": ""
+    },
+    {
+      "id": "TC-CLAVE-03",
+      "unidad": "PU-02",
+      "nombre": "73 bytes ASCII",
+      "entrada": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "esperado": "La contraseña es demasiado larga: admite hasta 72 bytes; las tildes y emojis ocupan más de uno."
+    },
+    {
+      "id": "TC-PERMISO-01",
+      "unidad": "PU-03",
+      "nombre": "Permiso general permitido",
+      "entrada": {
+        "usuario": {
+          "permisos": [
+            {
+              "modulo": "pacientes",
+              "accion": "consultar",
+              "alcance": "todos"
+            }
+          ]
+        },
+        "accion": "consultar",
+        "todos": true
+      },
+      "esperado": true
+    },
+    {
+      "id": "TC-PERMISO-02",
+      "unidad": "PU-03",
+      "nombre": "Alcance propio no permite todos",
+      "entrada": {
+        "usuario": {
+          "permisos": [
+            {
+              "modulo": "pacientes",
+              "accion": "consultar",
+              "alcance": "propios"
+            }
+          ]
+        },
+        "accion": "consultar",
+        "todos": true
+      },
+      "esperado": false
+    },
+    {
+      "id": "TC-PERMISO-03",
+      "unidad": "PU-03",
+      "nombre": "Acción distinta",
+      "entrada": {
+        "usuario": {
+          "permisos": [
+            {
+              "modulo": "pacientes",
+              "accion": "editar",
+              "alcance": "todos"
+            }
+          ]
+        },
+        "accion": "consultar",
+        "todos": false
+      },
+      "esperado": false
+    },
+    {
+      "id": "TC-PERSONA-01",
+      "unidad": "PU-04",
+      "nombre": "Persona válida",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034065",
+        "nombres": "Ana",
+        "apellidos": "Mendoza",
+        "fechaNacimiento": "2000-02-29",
+        "sexo": "femenino",
+        "direccion": "Quevedo",
+        "telefono": "0991234567",
+        "correo": "ana@example.test"
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "tipoDocumento": "cedula",
+          "numeroDocumento": "1710034065",
+          "nombres": "Ana",
+          "apellidos": "Mendoza",
+          "fechaNacimiento": "2000-02-29",
+          "sexo": "femenino",
+          "direccion": "Quevedo",
+          "telefono": "0991234567",
+          "correo": "ana@example.test"
+        }
+      }
+    },
+    {
+      "id": "TC-PERSONA-02",
+      "unidad": "PU-04",
+      "nombre": "Fecha inexistente",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034065",
+        "nombres": "Ana",
+        "apellidos": "Mendoza",
+        "fechaNacimiento": "2023-02-29",
+        "sexo": "femenino",
+        "direccion": "Quevedo",
+        "telefono": "0991234567",
+        "correo": "ana@example.test"
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "fechaNacimiento"
+        ]
+      }
+    },
+    {
+      "id": "TC-PERSONA-03",
+      "unidad": "PU-04",
+      "nombre": "Fecha futura",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034065",
+        "nombres": "Ana",
+        "apellidos": "Mendoza",
+        "fechaNacimiento": "2099-01-01",
+        "sexo": "femenino",
+        "direccion": "Quevedo",
+        "telefono": "0991234567",
+        "correo": "ana@example.test"
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "fechaNacimiento"
+        ]
+      }
+    },
+    {
+      "id": "TC-DOCUMENTO-01",
+      "unidad": "PU-05",
+      "nombre": "Cédula válida",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034065"
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "tipoDocumento": "cedula",
+          "numeroDocumento": "1710034065"
+        }
+      }
+    },
+    {
+      "id": "TC-DOCUMENTO-02",
+      "unidad": "PU-05",
+      "nombre": "Cédula inválida",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034066"
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "numeroDocumento"
+        ]
+      }
+    },
+    {
+      "id": "TC-DOCUMENTO-03",
+      "unidad": "PU-05",
+      "nombre": "Pasaporte admitido",
+      "entrada": {
+        "tipoDocumento": "pasaporte",
+        "numeroDocumento": "AB-123"
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "tipoDocumento": "pasaporte",
+          "numeroDocumento": "AB-123"
+        }
+      }
+    },
+    {
+      "id": "TC-REGISTRO-01",
+      "unidad": "PU-06",
+      "nombre": "Registro válido normaliza el usuario",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034065",
+        "nombres": "Ana",
+        "apellidos": "Mendoza",
+        "fechaNacimiento": "2000-02-29",
+        "sexo": "femenino",
+        "direccion": "Quevedo",
+        "telefono": "0991234567",
+        "correo": "ana@example.test",
+        "nombreUsuario": "ANA",
+        "contrasena": "Mi clave!2026",
+        "confirmarContrasena": "Mi clave!2026"
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "tipoDocumento": "cedula",
+          "numeroDocumento": "1710034065",
+          "nombres": "Ana",
+          "apellidos": "Mendoza",
+          "fechaNacimiento": "2000-02-29",
+          "sexo": "femenino",
+          "direccion": "Quevedo",
+          "telefono": "0991234567",
+          "correo": "ana@example.test",
+          "nombreUsuario": "ana",
+          "contrasena": "Mi clave!2026",
+          "confirmarContrasena": "Mi clave!2026"
+        }
+      }
+    },
+    {
+      "id": "TC-REGISTRO-02",
+      "unidad": "PU-06",
+      "nombre": "Confirmación diferente",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034065",
+        "nombres": "Ana",
+        "apellidos": "Mendoza",
+        "fechaNacimiento": "2000-02-29",
+        "sexo": "femenino",
+        "direccion": "Quevedo",
+        "telefono": "0991234567",
+        "correo": "ana@example.test",
+        "nombreUsuario": "ANA",
+        "contrasena": "Mi clave!2026",
+        "confirmarContrasena": "otra"
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "confirmarContrasena"
+        ]
+      }
+    },
+    {
+      "id": "TC-REGISTRO-03",
+      "unidad": "PU-06",
+      "nombre": "No admite rol del cliente",
+      "entrada": {
+        "tipoDocumento": "cedula",
+        "numeroDocumento": "1710034065",
+        "nombres": "Ana",
+        "apellidos": "Mendoza",
+        "fechaNacimiento": "2000-02-29",
+        "sexo": "femenino",
+        "direccion": "Quevedo",
+        "telefono": "0991234567",
+        "correo": "ana@example.test",
+        "nombreUsuario": "ANA",
+        "contrasena": "Mi clave!2026",
+        "confirmarContrasena": "Mi clave!2026",
+        "rol": "administrador"
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "TC-ACCESO-01",
+      "unidad": "PU-07",
+      "nombre": "Normaliza usuario a minúsculas",
+      "entrada": {
+        "nombreUsuario": " ANA ",
+        "contrasena": "clave"
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "nombreUsuario": "ana",
+          "contrasena": "clave"
+        }
+      }
+    },
+    {
+      "id": "TC-ACCESO-02",
+      "unidad": "PU-07",
+      "nombre": "Usuario vacío",
+      "entrada": {
+        "nombreUsuario": "",
+        "contrasena": "clave"
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "nombreUsuario"
+        ]
+      }
+    },
+    {
+      "id": "TC-ACCESO-03",
+      "unidad": "PU-07",
+      "nombre": "Contraseña vacía",
+      "entrada": {
+        "nombreUsuario": "ana",
+        "contrasena": ""
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "contrasena"
+        ]
+      }
+    },
+    {
+      "id": "TC-IDENTIFICADOR-01",
+      "unidad": "PU-08",
+      "nombre": "Mínimo válido",
+      "entrada": "1",
+      "esperado": {
+        "valido": true,
+        "datos": 1
+      }
+    },
+    {
+      "id": "TC-IDENTIFICADOR-02",
+      "unidad": "PU-08",
+      "nombre": "Cero",
+      "entrada": "0",
+      "esperado": {
+        "valido": false,
+        "campos": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "TC-IDENTIFICADOR-03",
+      "unidad": "PU-08",
+      "nombre": "Mayor al máximo",
+      "entrada": "2147483648",
+      "esperado": {
+        "valido": false,
+        "campos": [
+          ""
+        ]
+      }
+    },
+    {
+      "id": "TC-BUSQUEDA-01",
+      "unidad": "PU-09",
+      "nombre": "Aplica valores predeterminados",
+      "entrada": {},
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "q": "",
+          "page": 1,
+          "estado": "todos"
+        }
+      }
+    },
+    {
+      "id": "TC-BUSQUEDA-02",
+      "unidad": "PU-09",
+      "nombre": "Página máxima válida",
+      "entrada": {
+        "page": 100000
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "q": "",
+          "page": 100000,
+          "estado": "todos"
+        }
+      }
+    },
+    {
+      "id": "TC-BUSQUEDA-03",
+      "unidad": "PU-09",
+      "nombre": "Página superior al máximo",
+      "entrada": {
+        "page": 100001
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "page"
+        ]
+      }
+    },
+    {
+      "id": "TC-ESTADO-01",
+      "unidad": "PU-10",
+      "nombre": "Activación válida",
+      "entrada": {
+        "activo": true
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "activo": true
+        }
+      }
+    },
+    {
+      "id": "TC-ESTADO-02",
+      "unidad": "PU-10",
+      "nombre": "Desactivación válida",
+      "entrada": {
+        "activo": false
+      },
+      "esperado": {
+        "valido": true,
+        "datos": {
+          "activo": false
+        }
+      }
+    },
+    {
+      "id": "TC-ESTADO-03",
+      "unidad": "PU-10",
+      "nombre": "Rechaza texto",
+      "entrada": {
+        "activo": "true"
+      },
+      "esperado": {
+        "valido": false,
+        "campos": [
+          "activo"
+        ]
+      }
+    },
+    {
+      "id": "TC-SECRETO-01",
+      "unidad": "PU-11",
+      "nombre": "Secreto de 32 caracteres",
+      "entrada": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "esperado": {
+        "aceptado": true
+      }
+    },
+    {
+      "id": "TC-SECRETO-02",
+      "unidad": "PU-11",
+      "nombre": "Secreto de 31 caracteres",
+      "entrada": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "esperado": {
+        "error": "ValueError"
+      }
+    },
+    {
+      "id": "TC-SECRETO-03",
+      "unidad": "PU-11",
+      "nombre": "Marcador de configuración",
+      "entrada": "REEMPLAZAR_ESTA_CLAVE_POR_UNA_SEGURA_123456789",
+      "esperado": {
+        "error": "ValueError"
+      }
+    },
+    {
+      "id": "TC-INICIAL-01",
+      "unidad": "PU-12",
+      "nombre": "Sin usuarios requiere administrador",
+      "entrada": {
+        "parametros": [],
+        "simulacion": {
+          "configurado": false
+        }
+      },
+      "esperado": {
+        "resultado": {
+          "necesitaAdministrador": true
+        },
+        "consultas": [
+          {
+            "operacion": "existeUsuario",
+            "parametros": []
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-INICIAL-02",
+      "unidad": "PU-12",
+      "nombre": "Con usuarios no requiere administrador",
+      "entrada": {
+        "parametros": [],
+        "simulacion": {
+          "configurado": true
+        }
+      },
+      "esperado": {
+        "resultado": {
+          "necesitaAdministrador": false
+        },
+        "consultas": [
+          {
+            "operacion": "existeUsuario",
+            "parametros": []
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-INICIAL-03",
+      "unidad": "PU-12",
+      "nombre": "Propaga un fallo de persistencia",
+      "entrada": {
+        "parametros": [],
+        "simulacion": {
+          "errorConsulta": "ECONNREFUSED"
+        }
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ECONNREFUSED"
+        },
+        "consultas": [
+          {
+            "operacion": "existeUsuario",
+            "parametros": []
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-ALTAUSUARIO-01",
+      "unidad": "PU-13",
+      "nombre": "Alta inicial y exclusión de contraseñas",
+      "entrada": {
+        "parametros": [
+          {
+            "tipoDocumento": "cedula",
+            "numeroDocumento": "1710034065",
+            "nombres": "Ana",
+            "apellidos": "Mendoza",
+            "fechaNacimiento": "2000-02-29",
+            "sexo": "femenino",
+            "direccion": "Quevedo",
+            "telefono": "0991234567",
+            "correo": "ana@example.test",
+            "nombreUsuario": "ANA",
+            "contrasena": "Mi clave!2026",
+            "confirmarContrasena": "Mi clave!2026"
+          }
+        ],
+        "simulacion": {
+          "administrador": true
+        }
+      },
+      "esperado": {
+        "resultado": {
+          "idUsuario": 7,
+          "esAdministrador": true
+        },
+        "consultas": [
+          {
+            "operacion": "sp_registrar_usuario",
+            "parametros": [
+              {
+                "tipoDocumento": "cedula",
+                "numeroDocumento": "1710034065",
+                "nombres": "Ana",
+                "apellidos": "Mendoza",
+                "fechaNacimiento": "2000-02-29",
+                "sexo": "femenino",
+                "direccion": "Quevedo",
+                "telefono": "0991234567",
+                "correo": "ana@example.test",
+                "nombreUsuario": "ana"
+              },
+              "HASH_PRUEBA"
+            ]
+          }
+        ],
+        "hashes": [
+          {
+            "valor": "Mi clave!2026",
+            "costo": 12
+          }
+        ],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-ALTAUSUARIO-02",
+      "unidad": "PU-13",
+      "nombre": "Confirmación inválida evita hash y consulta",
+      "entrada": {
+        "parametros": [
+          {
+            "tipoDocumento": "cedula",
+            "numeroDocumento": "1710034065",
+            "nombres": "Ana",
+            "apellidos": "Mendoza",
+            "fechaNacimiento": "2000-02-29",
+            "sexo": "femenino",
+            "direccion": "Quevedo",
+            "telefono": "0991234567",
+            "correo": "ana@example.test",
+            "nombreUsuario": "ANA",
+            "contrasena": "Mi clave!2026",
+            "confirmarContrasena": "otra"
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ErrorValidacion",
+          "campos": [
+            "confirmarContrasena"
+          ]
+        },
+        "consultas": [],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-ALTAUSUARIO-03",
+      "unidad": "PU-13",
+      "nombre": "Propaga conflicto por duplicado",
+      "entrada": {
+        "parametros": [
+          {
+            "tipoDocumento": "cedula",
+            "numeroDocumento": "1710034065",
+            "nombres": "Ana",
+            "apellidos": "Mendoza",
+            "fechaNacimiento": "2000-02-29",
+            "sexo": "femenino",
+            "direccion": "Quevedo",
+            "telefono": "0991234567",
+            "correo": "ana@example.test",
+            "nombreUsuario": "ANA",
+            "contrasena": "Mi clave!2026",
+            "confirmarContrasena": "Mi clave!2026"
+          }
+        ],
+        "simulacion": {
+          "errorConsulta": "23505"
+        }
+      },
+      "esperado": {
+        "resultado": {
+          "error": "23505"
+        },
+        "consultas": [
+          {
+            "operacion": "sp_registrar_usuario",
+            "parametros": [
+              {
+                "tipoDocumento": "cedula",
+                "numeroDocumento": "1710034065",
+                "nombres": "Ana",
+                "apellidos": "Mendoza",
+                "fechaNacimiento": "2000-02-29",
+                "sexo": "femenino",
+                "direccion": "Quevedo",
+                "telefono": "0991234567",
+                "correo": "ana@example.test",
+                "nombreUsuario": "ana"
+              },
+              "HASH_PRUEBA"
+            ]
+          }
+        ],
+        "hashes": [
+          {
+            "valor": "Mi clave!2026",
+            "costo": 12
+          }
+        ],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-CREDENCIAL-01",
+      "unidad": "PU-14",
+      "nombre": "Credenciales válidas registran el acceso",
+      "entrada": {
+        "parametros": [
+          {
+            "nombreUsuario": "ANA",
+            "contrasena": "Mi clave!2026"
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": 7,
+        "consultas": [
+          {
+            "operacion": "fn_usuario_login",
+            "parametros": [
+              "ana"
+            ]
+          },
+          {
+            "operacion": "sp_registrar_acceso",
+            "parametros": [
+              7
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": [
+          {
+            "valor": "Mi clave!2026",
+            "hash": "HASH_USUARIO"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC-CREDENCIAL-02",
+      "unidad": "PU-14",
+      "nombre": "Contraseña incorrecta no registra el acceso",
+      "entrada": {
+        "parametros": [
+          {
+            "nombreUsuario": "ANA",
+            "contrasena": "Mi clave!2026"
+          }
+        ],
+        "simulacion": {
+          "coincide": false
+        }
+      },
+      "esperado": {
+        "resultado": null,
+        "consultas": [
+          {
+            "operacion": "fn_usuario_login",
+            "parametros": [
+              "ana"
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": [
+          {
+            "valor": "Mi clave!2026",
+            "hash": "HASH_USUARIO"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC-CREDENCIAL-03",
+      "unidad": "PU-14",
+      "nombre": "Usuario inexistente usa hash ficticio",
+      "entrada": {
+        "parametros": [
+          {
+            "nombreUsuario": "ANA",
+            "contrasena": "Mi clave!2026"
+          }
+        ],
+        "simulacion": {
+          "usuario": null
+        }
+      },
+      "esperado": {
+        "resultado": null,
+        "consultas": [
+          {
+            "operacion": "fn_usuario_login",
+            "parametros": [
+              "ana"
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": [
+          {
+            "valor": "Mi clave!2026",
+            "hash": "HASH_FICTICIO"
+          }
+        ]
+      }
+    },
+    {
+      "id": "TC-SESION-01",
+      "unidad": "PU-15",
+      "nombre": "Obtiene el usuario de la sesión",
+      "entrada": {
+        "parametros": [
+          "7"
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "idUsuario": 7,
+          "nombreUsuario": "ana",
+          "permisos": []
+        },
+        "consultas": [
+          {
+            "operacion": "fn_usuario_sesion",
+            "parametros": [
+              7
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-SESION-02",
+      "unidad": "PU-15",
+      "nombre": "Cuenta no disponible devuelve null",
+      "entrada": {
+        "parametros": [
+          7
+        ],
+        "simulacion": {
+          "sesion": null
+        }
+      },
+      "esperado": {
+        "resultado": null,
+        "consultas": [
+          {
+            "operacion": "fn_usuario_sesion",
+            "parametros": [
+              7
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-SESION-03",
+      "unidad": "PU-15",
+      "nombre": "Identificador inválido evita consulta",
+      "entrada": {
+        "parametros": [
+          0
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ErrorValidacion",
+          "campos": [
+            ""
+          ]
+        },
+        "consultas": [],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-REVOCAR-01",
+      "unidad": "PU-16",
+      "nombre": "Revoca una sesión vigente",
+      "entrada": {
+        "mapa": [],
+        "sesion": {
+          "jti": "nueva",
+          "exp": 200
+        },
+        "ahora": 100
+      },
+      "esperado": [
+        [
+          "nueva",
+          200
+        ]
+      ]
+    },
+    {
+      "id": "TC-REVOCAR-02",
+      "unidad": "PU-16",
+      "nombre": "Elimina expiración anterior",
+      "entrada": {
+        "mapa": [
+          [
+            "vieja",
+            99
+          ],
+          [
+            "vigente",
+            150
+          ]
+        ],
+        "sesion": {
+          "jti": "nueva",
+          "exp": 200
+        },
+        "ahora": 100
+      },
+      "esperado": [
+        [
+          "vigente",
+          150
+        ],
+        [
+          "nueva",
+          200
+        ]
+      ]
+    },
+    {
+      "id": "TC-REVOCAR-03",
+      "unidad": "PU-16",
+      "nombre": "Elimina expiración igual al instante actual",
+      "entrada": {
+        "mapa": [
+          [
+            "limite",
+            100
+          ]
+        ],
+        "sesion": {
+          "jti": "nueva",
+          "exp": 200
+        },
+        "ahora": 100
+      },
+      "esperado": [
+        [
+          "nueva",
+          200
+        ]
+      ]
+    },
+    {
+      "id": "TC-LISTAR-01",
+      "unidad": "PU-17",
+      "nombre": "Transmite filtros y usuario",
+      "entrada": {
+        "parametros": [
+          7,
+          {
+            "q": " Ana ",
+            "page": "2",
+            "estado": "activos"
+          }
+        ],
+        "simulacion": {
+          "lista": {
+            "pacientes": [
+              {
+                "idPaciente": 25
+              }
+            ],
+            "total": 1
+          }
+        }
+      },
+      "esperado": {
+        "resultado": {
+          "pacientes": [
+            {
+              "idPaciente": 25
+            }
+          ],
+          "total": 1
+        },
+        "consultas": [
+          {
+            "operacion": "fn_buscar_pacientes",
+            "parametros": [
+              7,
+              "Ana",
+              2,
+              "activos"
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-LISTAR-02",
+      "unidad": "PU-17",
+      "nombre": "Página inválida no consulta",
+      "entrada": {
+        "parametros": [
+          7,
+          {
+            "page": 0
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ErrorValidacion",
+          "campos": [
+            "page"
+          ]
+        },
+        "consultas": [],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-LISTAR-03",
+      "unidad": "PU-17",
+      "nombre": "Propaga fallo de persistencia",
+      "entrada": {
+        "parametros": [
+          7,
+          {}
+        ],
+        "simulacion": {
+          "errorConsulta": "ECONNREFUSED"
+        }
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ECONNREFUSED"
+        },
+        "consultas": [
+          {
+            "operacion": "fn_buscar_pacientes",
+            "parametros": [
+              7,
+              "",
+              1,
+              "todos"
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-OBTENER-01",
+      "unidad": "PU-18",
+      "nombre": "Obtiene un paciente existente",
+      "entrada": {
+        "parametros": [
+          7,
+          "25"
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "idPaciente": 25,
+          "nombres": "Ana"
+        },
+        "consultas": [
+          {
+            "operacion": "fn_obtener_paciente",
+            "parametros": [
+              7,
+              25
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-OBTENER-02",
+      "unidad": "PU-18",
+      "nombre": "Paciente ausente devuelve null",
+      "entrada": {
+        "parametros": [
+          7,
+          25
+        ],
+        "simulacion": {
+          "paciente": null
+        }
+      },
+      "esperado": {
+        "resultado": null,
+        "consultas": [
+          {
+            "operacion": "fn_obtener_paciente",
+            "parametros": [
+              7,
+              25
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-OBTENER-03",
+      "unidad": "PU-18",
+      "nombre": "Identificador cero no consulta",
+      "entrada": {
+        "parametros": [
+          7,
+          0
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ErrorValidacion",
+          "campos": [
+            ""
+          ]
+        },
+        "consultas": [],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-GUARDAR-01",
+      "unidad": "PU-19",
+      "nombre": "Crea un paciente con datos válidos",
+      "entrada": {
+        "parametros": [
+          7,
+          null,
+          {
+            "tipoDocumento": "cedula",
+            "numeroDocumento": "1710034065",
+            "nombres": "Ana",
+            "apellidos": "Mendoza",
+            "fechaNacimiento": "2000-02-29",
+            "sexo": "femenino",
+            "direccion": "Quevedo",
+            "telefono": "0991234567",
+            "correo": "ana@example.test"
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "idPaciente": 25
+        },
+        "consultas": [
+          {
+            "operacion": "sp_guardar_paciente",
+            "parametros": [
+              7,
+              {
+                "tipoDocumento": "cedula",
+                "numeroDocumento": "1710034065",
+                "nombres": "Ana",
+                "apellidos": "Mendoza",
+                "fechaNacimiento": "2000-02-29",
+                "sexo": "femenino",
+                "direccion": "Quevedo",
+                "telefono": "0991234567",
+                "correo": "ana@example.test"
+              }
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-GUARDAR-02",
+      "unidad": "PU-19",
+      "nombre": "Edita un paciente e incluye el identificador",
+      "entrada": {
+        "parametros": [
+          7,
+          "25",
+          {
+            "tipoDocumento": "cedula",
+            "numeroDocumento": "1710034065",
+            "nombres": "Ana",
+            "apellidos": "Mendoza",
+            "fechaNacimiento": "2000-02-29",
+            "sexo": "femenino",
+            "direccion": "Quevedo",
+            "telefono": "0991234567",
+            "correo": "ana@example.test"
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "idPaciente": 25
+        },
+        "consultas": [
+          {
+            "operacion": "sp_guardar_paciente",
+            "parametros": [
+              7,
+              25,
+              {
+                "tipoDocumento": "cedula",
+                "numeroDocumento": "1710034065",
+                "nombres": "Ana",
+                "apellidos": "Mendoza",
+                "fechaNacimiento": "2000-02-29",
+                "sexo": "femenino",
+                "direccion": "Quevedo",
+                "telefono": "0991234567",
+                "correo": "ana@example.test"
+              }
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-GUARDAR-03",
+      "unidad": "PU-19",
+      "nombre": "Correo inválido no consulta",
+      "entrada": {
+        "parametros": [
+          7,
+          null,
+          {
+            "tipoDocumento": "cedula",
+            "numeroDocumento": "1710034065",
+            "nombres": "Ana",
+            "apellidos": "Mendoza",
+            "fechaNacimiento": "2000-02-29",
+            "sexo": "femenino",
+            "direccion": "Quevedo",
+            "telefono": "0991234567",
+            "correo": "incorrecto"
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ErrorValidacion",
+          "campos": [
+            "correo"
+          ]
+        },
+        "consultas": [],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-CAMBIOESTADO-01",
+      "unidad": "PU-20",
+      "nombre": "Activa el paciente",
+      "entrada": {
+        "parametros": [
+          7,
+          "25",
+          {
+            "activo": true
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "message": "Estado actualizado."
+        },
+        "consultas": [
+          {
+            "operacion": "sp_cambiar_estado_paciente",
+            "parametros": [
+              7,
+              25,
+              true
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-CAMBIOESTADO-02",
+      "unidad": "PU-20",
+      "nombre": "Desactiva el paciente",
+      "entrada": {
+        "parametros": [
+          7,
+          25,
+          {
+            "activo": false
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "message": "Estado actualizado."
+        },
+        "consultas": [
+          {
+            "operacion": "sp_cambiar_estado_paciente",
+            "parametros": [
+              7,
+              25,
+              false
+            ]
+          }
+        ],
+        "hashes": [],
+        "comparaciones": []
+      }
+    },
+    {
+      "id": "TC-CAMBIOESTADO-03",
+      "unidad": "PU-20",
+      "nombre": "Texto en activo no consulta",
+      "entrada": {
+        "parametros": [
+          7,
+          25,
+          {
+            "activo": "si"
+          }
+        ],
+        "simulacion": {}
+      },
+      "esperado": {
+        "resultado": {
+          "error": "ErrorValidacion",
+          "campos": [
+            "activo"
+          ]
+        },
+        "consultas": [],
+        "hashes": [],
+        "comparaciones": []
+      }
+    }
+  ]
+}

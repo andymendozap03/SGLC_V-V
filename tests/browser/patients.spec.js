@@ -1,15 +1,7 @@
 import { test as prueba,expect as esperar } from '@playwright/test';
-import { crearGrupoConexiones } from '../../src/db.js';
-import { readFile as leerArchivo } from 'node:fs/promises';
-prueba.beforeAll(async()=>{
- process.loadEnvFile('.env.test');const conexiones=crearGrupoConexiones();
- try {
- const baseDatos=(await conexiones.query('select current_database() db')).rows[0].db;
- if(!baseDatos.startsWith('medilab_test')) throw new Error('Solo base temporal de pruebas');
- await conexiones.query('TRUNCATE public."Persona",public."Usuario",public."Auditoria" RESTART IDENTITY CASCADE');
- await conexiones.query(await leerArchivo(new URL('../../sql/02_procedimientos.sql',import.meta.url),'utf8'));
- await conexiones.query(`INSERT INTO public."Persona" ("tipoDocumento","numeroDocumento",nombres,apellidos,"fechaNacimiento",sexo,direccion,telefono,correo,"creadoEn",activo) VALUES ('cedula','1710034065','Lucía','Vera','2001-04-10','femenino','Quevedo','0991234567','lucia@example.test',localtimestamp,true)`);
- } finally { await conexiones.end(); }
+import { execFileSync as ejecutar } from 'node:child_process';
+prueba.beforeAll(() => {
+ ejecutar(process.env.SGLC_PYTHON || 'python', ['-m','scripts.preparar_e2e'], {stdio:'inherit'});
 });
 async function completarPersona(pagina,documento,nombresCampos='Andy') {
  await pagina.locator('[name=tipoDocumento]').selectOption('otro');

@@ -5,6 +5,10 @@ if not exist .env (
   pause
   exit /b 1
 )
-echo Abre http://localhost:3000 cuando el servidor este listo.
-call npm.cmd start
+if not exist .venv\Scripts\python.exe (
+  echo Crea el entorno .venv e instala requirements-dev.txt siguiendo README.md.
+  pause
+  exit /b 1
+)
+".venv\Scripts\python.exe" -m src.server
 pause

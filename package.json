@@ -7,26 +7,16 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "node --env-file=.env --watch src/server.js",
-    "start": "node --env-file=.env src/server.js",
-    "db:install": "node --env-file=.env scripts/install-db.js",
+    "start": "python -m src.server",
+    "dev": "python -m src.server",
+    "db:install": "python -m scripts.instalar_bd",
     "build:css": "tailwindcss -i ./styles/input.css -o ./public/assets/app.css --minify",
-    "test": "npm run test:unitarias",
-    "test:integration": "node --env-file=.env.test --test --test-concurrency=1 tests/integration.test.js",
-    "test:e2e": "playwright test",
-    "test:unitarias": "node --test tests/unitarias/*.test.js",
-    "test:componentes": "node --test tests/componentes/*.test.js",
-    "test:regresion": "node --test tests/validation.test.js tests/registration.test.js"
-  },
-  "dependencies": {
-    "bcryptjs": "^3.0.2",
-    "cookie-parser": "^1.4.7",
-    "express": "^5.1.0",
-    "express-rate-limit": "^8.1.0",
-    "helmet": "^8.1.0",
-    "jsonwebtoken": "^9.0.2",
-    "pg": "^8.16.3",
-    "zod": "^4.1.12"
+    "test": "python -m unittest tests.unitarias.test_backend -v",
+    "test:unitarias": "python -m unittest tests.unitarias.test_backend -v",
+    "test:componentes": "python -m unittest tests.componentes.test_api -v",
+    "test:regresion": "python -m unittest tests.unitarias.test_backend tests.componentes.test_api -v",
+    "test:integration": "python -m scripts.probar_integracion",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
