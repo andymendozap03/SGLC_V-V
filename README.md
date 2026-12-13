@@ -109,6 +109,33 @@ Los casos se definen en `tests/casos_unitarios.json`. Las únicas adaptaciones d
 
 El ejecutor guarda resultados reales y tiempos en `evidencias/unitarias/resultados-python.json`. Se puede elegir otro destino con la variable `SGLC_RESULTADOS`. Las evidencias antiguas de Node corresponden a aquella versión, no a Python.
 
+## Pruebas de publicación de resultados
+
+El componente `src/resultados.py` comprueba el contenido, la autorización y la validación del resultado. Utiliza excepciones específicas y respuestas controladas. Se prueba de forma independiente de la API y de la persistencia.
+
+Instala la dependencia y ejecuta los cinco escenarios con pytest:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r tests/excepciones/requirements.txt
+.\.venv\Scripts\python.exe -m pytest tests/excepciones/test_publicacion.py -v --tb=line
+```
+
+Para comparar con la versión inicial:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/excepciones/comparacion_antes.py -v --tb=line
+```
+
+Esta comparación produce dos fallos esperados: demuestra que la versión inicial aceptaba indicadores textuales como si fueran booleanos. Las cinco pruebas de la versión corregida deben aprobarse.
+
+Para generar los bloques y el cuaderno reproducible de Deepnote:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.preparar_deepnote_excepciones
+```
+
+El archivo `tests/excepciones/SGLC_Excepciones.ipynb` generado se puede importar en Deepnote. Tanto el cuaderno como el JSON de bloques se regeneran desde las fuentes del proyecto.
+
 ## Comprobaciones complementarias
 
 Las comprobaciones HTTP usan **unittest + TestClient de FastAPI**. No forman parte de los 60 casos unitarios:
@@ -149,12 +176,14 @@ Playwright levanta el backend Python con `.env.test` y prepara únicamente la ba
 ```text
 src/app.py             API, sesiones, cookies y permisos HTTP
 src/servicios.py       Servicios de usuarios y pacientes
+src/resultados.py      Validación de publicación de resultados
 src/validacion.py      Validación de documentos, formularios y filtros
 src/seguridad.py       Permisos, bcrypt y revocación
 src/db.py              Conexiones y consultas PostgreSQL
 src/server.py          Arranque con Uvicorn
 scripts/               Instalación de rutinas y utilidades de pruebas
 tests/unitarias/       60 pruebas con unittest
+tests/excepciones/     Cinco pruebas de publicación con pytest
 tests/componentes/     Comprobaciones HTTP con unittest
 tests/integracion/     Pruebas opcionales contra PostgreSQL temporal
 tests/browser/         Recorridos del frontend con Playwright
@@ -162,7 +191,7 @@ public/                Frontend existente
 sql/                   Esquema y procedimientos existentes
 ```
 
-Las fuentes del backend anterior se conservan en un respaldo externo y en el historial de Git. El backend activo se ejecuta exclusivamente con Python. La función de publicación de resultados y el ejercicio de manejo de excepciones de clase quedan pendientes.
+Las fuentes del backend anterior se conservan en un respaldo externo y en el historial de Git. El backend activo se ejecuta exclusivamente con Python.
 
 ## Problemas de inicio
 
