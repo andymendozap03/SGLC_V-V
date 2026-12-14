@@ -14,6 +14,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from .seguridad import validar_secreto, puede, revocar_sesion, generar_hash, comparar_hash, origen_permitido
+from .dominio.perfiles import aplicar_perfil
+from .presentacion.rutas_perfiles import registrar_perfiles
 from .aplicacion.servicios import Servicios
 from .aplicacion.servicios_gestion import ServiciosGestion
 from .infraestructura.repositorio_gestion import RepositorioGestion
@@ -173,10 +175,10 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
     async def error_ruta(_solicitud, error):
         return JSONResponse({'message': 'Ruta no encontrada.' if error.status_code == 404 else 'Método no permitido.'}, status_code=error.status_code)
 
-    def emitir_sesion(respuesta, identificador):
+    def emitir_sesion(respuesta, identificador, perfil=None):
         ahora = int(time.time())
         token = jwt.encode({'sub': str(identificador), 'jti': secrets.token_hex(16),
-            'version': versiones_sesion.get(identificador, 0), 'iat': ahora, 'exp': ahora + 7200, 'iss': 'medilab', 'aud': 'medilab-web'},
+            'perfil': perfil, 'version': versiones_sesion.get(identificador, 0), 'iat': ahora, 'exp': ahora + 7200, 'iss': 'medilab', 'aud': 'medilab-web'},
             secreto_firma, algorithm='HS256')
         respuesta.set_cookie('medilab_session', token, max_age=7200,
             httponly=True, secure=produccion, samesite='strict', path='/')
@@ -194,6 +196,9 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
         usuario = servicios.obtener_usuario_sesion(sesion['sub'])
         if not usuario:
             raise ErrorHTTP(401, 'La cuenta no está disponible.')
+        usuario = aplicar_perfil(usuario, sesion.get('perfil'))
+        if usuario.get('requiereSeleccion') and solicitud.url.path not in ('/api/auth/session','/api/auth/perfiles','/api/auth/perfil','/api/auth/logout'):
+            raise ErrorHTTP(409, 'Selecciona un perfil para continuar.')
         solicitud.state.sesion = sesion
         return usuario
 
@@ -204,6 +209,7 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
             return usuario
         return comprobar
 
+    registrar_perfiles(aplicacion, autenticar, emitir_sesion, sesiones_revocadas, cerrojo_sesiones, ErrorHTTP)
     registrar_rutas_base(aplicacion, servicios, conexiones, autenticar, exigir_permiso,
         emitir_sesion, sesiones_revocadas, cerrojo_sesiones, produccion, ErrorHTTP)
     gestion = ServiciosGestion(RepositorioGestion(conexiones), CorreoSMTP(), secreto,

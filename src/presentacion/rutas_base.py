@@ -46,11 +46,13 @@ def registrar_rutas_base(aplicacion, servicios, conexiones, autenticar, exigir_p
 
     @aplicacion.get('/api/pacientes')
     def listar(solicitud: Request, usuario=Depends(exigir_permiso('consultar'))):
+        if usuario.get('perfilActivo') and not puede(usuario,'consultar',True):
+            return servicios.listar_propios(usuario['idUsuario'], dict(solicitud.query_params))
         return servicios.listar_pacientes(usuario['idUsuario'], dict(solicitud.query_params))
 
     @aplicacion.get('/api/pacientes/{identificador}')
     def obtener(identificador: str, usuario=Depends(exigir_permiso('consultar'))):
-        paciente = servicios.obtener_paciente(usuario['idUsuario'], identificador)
+        paciente = servicios.obtener_propio(usuario['idUsuario'], identificador) if usuario.get('perfilActivo') and not puede(usuario,'consultar',True) else servicios.obtener_paciente(usuario['idUsuario'], identificador)
         if paciente is None:
             raise ErrorHTTP(404, 'Paciente no encontrado.')
         return paciente
@@ -61,6 +63,8 @@ def registrar_rutas_base(aplicacion, servicios, conexiones, autenticar, exigir_p
 
     @aplicacion.put('/api/pacientes/{identificador}')
     def editar(identificador: str, solicitud: Request, usuario=Depends(exigir_permiso('editar'))):
+        if usuario.get('perfilActivo') and not puede(usuario,'editar',True):
+            return servicios.guardar_propio(usuario['idUsuario'], identificador, solicitud.state.datos)
         return servicios.guardar_paciente(usuario['idUsuario'], identificador, solicitud.state.datos)
 
     @aplicacion.patch('/api/pacientes/{identificador}/estado')

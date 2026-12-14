@@ -70,7 +70,7 @@ Después, conectado a la nueva base vacía, ejecuta `sql/01_esquema_referencia.s
 .\.venv\Scripts\python.exe -m scripts.instalar_bd
 ```
 
-Este comando instala `sql/02_procedimientos.sql` y `sql/03_gestion.sql`; no crea la base ni las tablas y no borra registros.
+Este comando instala `sql/02_procedimientos.sql`, `sql/03_gestion.sql` y `sql/04_perfiles.sql`; no crea la base ni las tablas y no borra registros.
 
 ## Ejecutar el proyecto
 
@@ -91,12 +91,18 @@ npm.cmd run build:css
 
 Cuando no existen usuarios, aparece el registro inicial. El primer usuario es administrador y los siguientes se registran como pacientes. No existen cuentas predeterminadas.
 
+## Inicio y perfiles
+
+Al iniciar sesión se abre el dashboard. Si una cuenta tiene roles de personal y de paciente, primero aparece un diálogo para elegir **Personal** o **Paciente**. La elección se conserva en la sesión y se puede cambiar desde el menú. Cada petición comprueba el perfil activo y sus permisos en el servidor; el perfil Paciente no permite consultar ni editar fichas ajenas. Las cuentas con un solo perfil ingresan directamente a su dashboard.
+
+El dashboard de personal muestra cantidades reales de los módulos autorizados. El de pacientes muestra sus solicitudes e informes. La actividad reciente corresponde al usuario autenticado. El nombre y logo configurados se aplican en el acceso, el menú y el título del navegador; el RUC aparece al pie del menú.
+
 ## Módulos y permisos
 
 - **Gestión:** pacientes y médicos. Los médicos se vinculan a Persona, pueden tener varias especialidades, una principal y una comisión porcentual con cuatro decimales. Una ficha de médico no crea automáticamente una cuenta de acceso.
-- **Exámenes:** categorías, indicaciones, precio actual y parámetros numéricos o de texto. Los precios se guardan con cuatro decimales. Actualizar `Examen.precioActual` conserva `DetalleSolicitud.precioPactado`; retirar un parámetro lo deja inactivo y conserva sus resultados anteriores.
+- **Exámenes:** categorías, indicaciones, precio actual y parámetros numéricos o de texto. El editor separa datos generales y parámetros en pestañas; permite crear una categoría junto al selector y editar numerosos parámetros en una tabla con desplazamiento. Los precios se guardan con cuatro decimales. Actualizar `Examen.precioActual` conserva `DetalleSolicitud.precioPactado`; retirar un parámetro lo deja inactivo y conserva sus resultados anteriores.
 - **Usuarios:** todas las cuentas, con filtros de personal y pacientes. Un usuario puede tener varios roles; se considera personal cuando tiene algún rol distinto de Paciente. Crear una cuenta para una persona existente reutiliza su identificación. La contraseña inicial se guarda exclusivamente como hash bcrypt.
-- **Roles y permisos:** asignación por módulo, acción y alcance. Los permisos de varios roles se suman y se consultan en cada petición. El menú refleja los permisos, y el servidor vuelve a comprobarlos. El administrador incorporado está protegido; los roles adicionales son configurables. Se impide desactivar la propia cuenta o dejar al sistema sin un administrador activo.
+- **Roles y permisos:** asignación por módulo, acción y alcance. Los permisos de los roles del personal se suman dentro de ese perfil y se consultan en cada petición. El perfil Paciente limita el acceso a la propia persona, aunque esa cuenta también tenga roles administrativos. El menú refleja los permisos, y el servidor vuelve a comprobarlos. El administrador incorporado está protegido; los roles adicionales son configurables. Se impide desactivar la propia cuenta o dejar al sistema sin un administrador activo.
 - **Mi perfil:** datos personales, foto y cambio de contraseña para cualquier cuenta autenticada. El autoservicio conserva el documento de identidad. Las fotos se consultan únicamente dentro de la sesión de su propietario.
 - **Laboratorio:** nombre, RUC, dirección, teléfono, correo, zona horaria y logo. Los cambios requieren permisos del módulo Laboratorio. La instalación utiliza el primer registro de Laboratorio como identidad de la instancia; cada laboratorio instala y configura su propia instancia.
 
@@ -192,7 +198,7 @@ El archivo `tests/excepciones/SGLC_Excepciones.ipynb` generado se puede importar
 Las nuevas reglas de gestión se verifican por separado sin modificar los 60 casos originales:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.unitarias.test_gestion -v
+.\.venv\Scripts\python.exe -m unittest tests.unitarias.test_gestion tests.unitarias.test_perfiles -v
 ```
 
 Las comprobaciones HTTP usan **unittest + TestClient de FastAPI**. No forman parte de los 60 casos unitarios:

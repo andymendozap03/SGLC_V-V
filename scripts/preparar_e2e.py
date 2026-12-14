@@ -14,6 +14,7 @@ def principal():
         conexion.execute('TRUNCATE public."Persona",public."Usuario",public."Auditoria" RESTART IDENTITY CASCADE')
         conexion.execute((raiz / 'sql/02_procedimientos.sql').read_text(encoding='utf-8'), prepare=False)
         conexion.execute((raiz / 'sql/03_gestion.sql').read_text(encoding='utf-8'), prepare=False)
+        conexion.execute((raiz / 'sql/04_perfiles.sql').read_text(encoding='utf-8'), prepare=False)
         conexion.execute('INSERT INTO public."Persona" ("tipoDocumento","numeroDocumento",nombres,apellidos,"fechaNacimiento",sexo,direccion,telefono,correo,"creadoEn",activo) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,localtimestamp,true)',
             ['cedula', '1710034065', 'Lucía', 'Vera', '2001-04-10', 'femenino', 'Quevedo', '0991234567', 'lucia@example.test'])
 

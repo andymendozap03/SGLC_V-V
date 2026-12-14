@@ -30,7 +30,7 @@ def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limi
     @rutas.get('/marca')
     def marca():
         laboratorio = servicios.laboratorio()
-        return {'nombre': laboratorio['nombre'] if laboratorio else 'SGLC', 'logo': '/api/marca/logo' if laboratorio and imagenes.ruta('laboratorio', laboratorio['idLaboratorio']).is_file() else None}
+        return {'nombre': laboratorio['nombre'] if laboratorio else 'SGLC', 'ruc':laboratorio['ruc'] if laboratorio else '', 'logo': '/api/marca/logo?v='+str(imagenes.ruta('laboratorio',laboratorio['idLaboratorio']).stat().st_mtime_ns) if laboratorio and imagenes.ruta('laboratorio', laboratorio['idLaboratorio']).is_file() else None}
 
     @rutas.get('/marca/logo')
     def logo():
@@ -61,6 +61,10 @@ def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limi
         usuario = servicios.recuperar(solicitud.state.datos)
         invalidar_sesiones(usuario)
         return {'message': 'Contraseña actualizada. Ya puedes iniciar sesión.'}
+
+    @rutas.get('/dashboard')
+    def dashboard(usuario=Depends(autenticar)):
+        return servicios.dashboard(usuario)
 
     @rutas.get('/perfil')
     def perfil(usuario=Depends(autenticar)):

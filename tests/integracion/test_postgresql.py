@@ -21,6 +21,7 @@ class PruebasPostgreSQL(unittest.TestCase):
         raiz = Path(__file__).resolve().parents[2]
         cls.conexiones.consultar((raiz / 'sql/02_procedimientos.sql').read_text(encoding='utf-8'))
         cls.conexiones.consultar((raiz / 'sql/03_gestion.sql').read_text(encoding='utf-8'))
+        cls.conexiones.consultar((raiz / 'sql/04_perfiles.sql').read_text(encoding='utf-8'))
         cls.conexiones.consultar('TRUNCATE public."Persona",public."Usuario",public."Auditoria" RESTART IDENTITY CASCADE')
         cls.aplicacion = crear_aplicacion(cls.conexiones, SECRETO, limitar_intentos=False)
         cls.cliente = TestClient(cls.aplicacion, raise_server_exceptions=False)

@@ -41,3 +41,12 @@ class RepositorioBase:
 
     def persona_documento(self, usuario, datos):
         return self.conexiones.consultar('SELECT public.fn_persona_por_documento(%s,%s,%s) AS persona', [usuario, datos['tipoDocumento'], datos['numeroDocumento']])[0]['persona']
+
+    def listar_propios(self, usuario, datos):
+        return self.conexiones.consultar('SELECT public.fn_buscar_pacientes_propios(%s,%s,%s,%s) AS resultado',[usuario,datos['q'],datos['page'],datos['estado']])[0]['resultado']
+
+    def obtener_propio(self, usuario, identificador):
+        return self.conexiones.consultar('SELECT public.fn_obtener_paciente_propio(%s,%s) AS paciente',[usuario,identificador])[0]['paciente']
+
+    def guardar_propio(self, usuario, identificador, datos):
+        return self.conexiones.consultar('SELECT public.fn_guardar_paciente_propio(%s,%s,%s::jsonb) AS id',[usuario,identificador,json.dumps(datos,ensure_ascii=False)])[0]['id']

@@ -89,3 +89,7 @@ class ServiciosGestion:
         if not self.repositorio.cambiar_clave(usuario, guardada, self.generar_hash(nueva, 12)):
             rechazar('actual', 'La contraseña cambió. Vuelve a iniciar sesión.')
         return {'message': 'Contraseña actualizada. Inicia sesión nuevamente.'}
+
+    def dashboard(self, usuario):
+        modulos=[m for m in ('pacientes','medicos','examenes','usuarios') if any(p['modulo']==m and p['accion']=='consultar' and p['alcance']=='todos' for p in usuario.get('permisos',[]))]
+        return self.repositorio.dashboard(usuario['idUsuario'],usuario.get('perfilActivo','personal'),modulos)

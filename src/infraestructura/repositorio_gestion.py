@@ -56,3 +56,6 @@ class RepositorioGestion:
 
     def cambiar_clave(self, usuario, hash_anterior, hash_nuevo):
         return self.funcion('fn_cuenta_cambiar_clave', [usuario, hash_anterior, hash_nuevo])
+
+    def dashboard(self, usuario, perfil, modulos):
+        return self.funcion('fn_dashboard',[usuario,perfil,json.dumps(modulos)])

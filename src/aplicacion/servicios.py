@@ -51,3 +51,12 @@ class Servicios:
 
     def persona_documento(self, id_usuario, entrada):
         return {'persona':self.repositorio.persona_documento(id_usuario,validar_documento(entrada))}
+
+    def listar_propios(self, usuario, filtros):
+        return self.repositorio.listar_propios(usuario, validar_busqueda(filtros))
+
+    def obtener_propio(self, usuario, identificador):
+        return self.repositorio.obtener_propio(usuario, validar_identificador(identificador))
+
+    def guardar_propio(self, usuario, identificador, entrada):
+        return {'idPaciente':self.repositorio.guardar_propio(usuario,validar_identificador(identificador),validar_persona(entrada))}
