@@ -11,7 +11,7 @@ def principal():
         raise RuntimeError('Configura .env.test con una base aislada medilab_test*.')
     os.environ.update({k: v for k, v in datos.items() if v is not None})
     os.environ['SGLC_INTEGRACION'] = '1'
-    pruebas = unittest.defaultTestLoader.loadTestsFromName('tests.integracion.test_postgresql')
+    pruebas = unittest.defaultTestLoader.loadTestsFromNames(['tests.integracion.test_postgresql','tests.integracion.test_gestion'])
     resultado = unittest.TextTestRunner(verbosity=2).run(pruebas)
     raise SystemExit(0 if resultado.wasSuccessful() else 1)
 

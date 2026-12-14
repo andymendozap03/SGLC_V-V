@@ -16,11 +16,14 @@
     "test:componentes": "python -m unittest tests.componentes.test_api -v",
     "test:regresion": "python -m unittest tests.unitarias.test_backend tests.componentes.test_api -v",
     "test:integration": "python -m scripts.probar_integracion",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:icons": "node scripts/generar_iconos.mjs",
+    "prebuild:css": "node scripts/generar_iconos.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "@tailwindcss/cli": "^4.1.17",
+    "lucide-static": "^1.91.0",
     "tailwindcss": "^4.1.17"
   }
 }

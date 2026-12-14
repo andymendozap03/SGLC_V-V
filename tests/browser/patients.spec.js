@@ -18,12 +18,12 @@ prueba('Registro inicial, pacientes y visualizacion en escritorio y movil',async
  await pagina.getByRole('button',{name:'Desactivar',exact:true}).click();await pagina.getByRole('button',{name:'Confirmar cambio'}).click();await esperar(pagina.getByText('Inactivo',{exact:true})).toBeVisible();
  await pagina.setViewportSize({width:390,height:844});await pagina.screenshot({path:'test-results/pacientes-movil.png',fullPage:true});
  esperar(await pagina.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
- await pagina.getByRole('button',{name:'Cerrar sesión'}).click();await esperar(pagina.getByRole('heading',{name:'Inicia sesión'})).toBeVisible();
+ await pagina.getByRole('button',{name:'Mostrar menú'}).click();await pagina.getByRole('button',{name:'Cerrar sesión'}).click();await esperar(pagina.getByRole('heading',{name:'Ingresa a SGLC'})).toBeVisible();
  await pagina.setViewportSize({width:1440,height:1000});await pagina.screenshot({path:'test-results/login.png',fullPage:true});
- await pagina.locator('[name=nombreUsuario]').fill('administrador');await pagina.locator('[name=contrasena]').fill('incorrecta');await pagina.getByRole('button',{name:'Entrar a SGLC'}).click();await esperar(pagina.getByRole('alert')).toContainText('Usuario o contraseña incorrectos');
+ await pagina.locator('[name=nombreUsuario]').fill('administrador');await pagina.locator('[name=contrasena]').fill('incorrecta');await pagina.getByRole('button',{name:'Iniciar sesión'}).click();await esperar(pagina.getByRole('alert')).toContainText('Usuario o contraseña incorrectos');
  await pagina.getByRole('link',{name:'Regístrate'}).click();await esperar(pagina.getByRole('heading',{name:'Crea tu cuenta'})).toBeVisible();
  await completarPersona(pagina,'TEST003','Elena');await pagina.locator('[name=nombreUsuario]').fill('elena');await pagina.locator('[name=contrasena]').fill('PasswordSeguro123');await pagina.locator('[name=confirmarContrasena]').fill('PasswordSeguro123');await pagina.getByRole('button',{name:'Crear mi cuenta',exact:false}).click();
- await esperar(pagina.getByRole('heading',{name:'Mi perfil de paciente'})).toBeVisible();await esperar(pagina.getByRole('button',{name:'Nuevo paciente'})).toHaveCount(0);await esperar(pagina.getByRole('cell',{name:'TEST003',exact:true})).toBeVisible();await esperar(pagina.getByRole('cell',{name:'TEST002',exact:true})).toHaveCount(0);
+ await esperar(pagina.getByRole('heading',{name:'Mi perfil',exact:true})).toBeVisible();await esperar(pagina.getByRole('button',{name:'Nuevo paciente'})).toHaveCount(0);await esperar(pagina.locator('[name=numeroDocumento]')).toHaveValue('TEST003');const propios=await pagina.request.get('/api/pacientes');esperar((await propios.json()).items.every(p=>p.numeroDocumento==='TEST003')).toBeTruthy();
 });
 prueba('Formulario explica contraseña, confirmación, usuario y cédula antes de enviar',async({page: pagina})=>{
  await pagina.goto('/#/registro');await esperar(pagina.getByRole('heading',{name:'Crea tu cuenta'})).toBeVisible();
@@ -40,7 +40,7 @@ prueba('Formulario explica contraseña, confirmación, usuario y cédula antes d
  await pagina.screenshot({path:'test-results/registro-validaciones.png',fullPage:true});
 });
 prueba('Modal centrado y autollenado por cédula sin duplicar Persona ni Paciente',async({page: pagina})=>{
- await pagina.goto('/#/login');await pagina.locator('[name=nombreUsuario]').fill('administrador');await pagina.locator('[name=contrasena]').fill('PasswordSeguro123');await pagina.getByRole('button',{name:'Entrar a SGLC'}).click();await esperar(pagina.getByRole('heading',{name:'Pacientes',exact:true})).toBeVisible();
+ await pagina.goto('/#/login');await pagina.locator('[name=nombreUsuario]').fill('administrador');await pagina.locator('[name=contrasena]').fill('PasswordSeguro123');await pagina.getByRole('button',{name:'Iniciar sesión'}).click();await esperar(pagina.getByRole('heading',{name:'Pacientes',exact:true})).toBeVisible();
  await pagina.setViewportSize({width:1440,height:1000});await pagina.getByRole('button',{name:'Nuevo paciente'}).click();
  const modal=pagina.locator('#patient-dialog');const recuadro=await modal.boundingBox();esperar(Math.abs(recuadro.x+recuadro.width/2-720)).toBeLessThan(2);esperar(Math.abs(recuadro.y+recuadro.height/2-500)).toBeLessThan(2);
  await modal.locator('[name=numeroDocumento]').fill('1710034065');await esperar(pagina.locator('#persona-lookup')).toContainText('Persona encontrada');await esperar(modal.locator('[name=nombres]')).toHaveValue('Lucía');await esperar(modal.locator('[name=correo]')).toHaveValue('lucia@example.test');await esperar(modal.locator('[name=nombres]')).toHaveAttribute('readonly','');

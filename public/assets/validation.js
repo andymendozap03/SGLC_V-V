@@ -11,7 +11,7 @@ export function errorCedula(valor) {
 }
 export function errorContrasena(valor) {
   if (Array.from(valor).length < 10) return 'La contraseña debe tener al menos 10 caracteres.';
-  if (new TextEncoder().encode(valor).length > 72) return 'La contraseña es demasiado larga: admite hasta 72 bytes; las tildes y emojis ocupan más de uno.';
+  if (new TextEncoder().encode(valor).length > 72) return 'La contraseña es demasiado larga; acórtala un poco.';
   return '';
 }
 export function seguridadContrasena(valor) {

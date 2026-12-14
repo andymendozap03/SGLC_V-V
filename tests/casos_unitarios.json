@@ -262,7 +262,7 @@
       "unidad": "PU-02",
       "nombre": "73 bytes ASCII",
       "entrada": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "esperado": "La contraseña es demasiado larga: admite hasta 72 bytes; las tildes y emojis ocupan más de uno."
+      "esperado": "La contraseña es demasiado larga; acórtala un poco."
     },
     {
       "id": "TC-PERMISO-01",

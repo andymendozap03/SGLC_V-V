@@ -1,6 +1,6 @@
 # Sistema de Gestión de Laboratorio Clínico (SGLC)
 
-Aplicación web con backend **Python + FastAPI**, PostgreSQL y procedimientos almacenados. Incluye registro, inicio/cierre de sesión y gestión de pacientes. El frontend conserva JavaScript y Tailwind CSS.
+Aplicación web con backend **Python + FastAPI**, PostgreSQL y procedimientos almacenados. Incluye registro, inicio/cierre de sesión, recuperación por código, perfiles con foto, pacientes, médicos, exámenes, cuentas de acceso, roles, permisos e identidad del laboratorio. El frontend conserva JavaScript y Tailwind CSS.
 
 ## Requisitos
 
@@ -14,9 +14,11 @@ Desde PowerShell, abre la carpeta del proyecto:
 
 ```powershell
 cd "C:\Users\Andy Mendoza\Videos\SGLC_V-V"
-python -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
 ```
+
+Instala Python en Windows con `py install 3.12` si aún no está disponible. El entorno debe crearse con una instalación propia de Python. Si el ejecutable base se mueve o desaparece, hay que reconstruir `.venv`; no se debe copiar desde otro equipo ni crearlo con un runtime interno de otra aplicación.
 
 `requirements-lock.txt` contiene las versiones verificadas de ejecución y de las herramientas HTTP de pruebas. Para resolver versiones compatibles nuevas, se pueden usar `requirements.txt` (ejecución) y `requirements-dev.txt` (desarrollo).
 
@@ -68,7 +70,7 @@ Después, conectado a la nueva base vacía, ejecuta `sql/01_esquema_referencia.s
 .\.venv\Scripts\python.exe -m scripts.instalar_bd
 ```
 
-Este comando instala `sql/02_procedimientos.sql`; no crea la base ni las tablas y no borra registros.
+Este comando instala `sql/02_procedimientos.sql` y `sql/03_gestion.sql`; no crea la base ni las tablas y no borra registros.
 
 ## Ejecutar el proyecto
 
@@ -78,6 +80,8 @@ Este comando instala `sql/02_procedimientos.sql`; no crea la base ni las tablas 
 
 Abre **http://localhost:3000**. También puedes ejecutar `iniciar.cmd`. Para detenerlo, presiona `Ctrl+C`.
 
+Los iconos SVG proceden de [Lucide](https://lucide.dev/guide/static), con su licencia en `public/assets/lucide-LICENSE`. `npm.cmd run build:icons` regenera únicamente los iconos utilizados.
+
 El frontend compilado ya está incluido en `public/assets/app.css`. Si modificas los estilos:
 
 ```powershell
@@ -85,11 +89,58 @@ npm.cmd ci
 npm.cmd run build:css
 ```
 
-Cuando no existen usuarios, aparece el registro inicial. El primer usuario es administrador y los siguientes se registran como pacientes; la asignación inicial sigue realizándose de forma atómica en PostgreSQL. No existen cuentas predeterminadas.
+Cuando no existen usuarios, aparece el registro inicial. El primer usuario es administrador y los siguientes se registran como pacientes. No existen cuentas predeterminadas.
 
-Los pacientes consultan/editan sus propios datos según los permisos asignados. El administrador puede gestionar pacientes, activar/desactivar registros y reutilizar personas existentes por documento. Se conservan las contraseñas bcrypt, las cookies HttpOnly, la caducidad de dos horas, la revocación al cerrar sesión, la consulta de permisos en vivo y los límites de intentos.
+## Módulos y permisos
 
-El prototipo utiliza **una instancia y un proceso**; las sesiones se invalidan al reiniciar el servidor, igual que antes. Para producción, usa HTTPS y `APP_ENV=production`.
+- **Gestión:** pacientes y médicos. Los médicos se vinculan a Persona, pueden tener varias especialidades, una principal y una comisión porcentual con cuatro decimales. Una ficha de médico no crea automáticamente una cuenta de acceso.
+- **Exámenes:** categorías, indicaciones, precio actual y parámetros numéricos o de texto. Los precios se guardan con cuatro decimales. Actualizar `Examen.precioActual` conserva `DetalleSolicitud.precioPactado`; retirar un parámetro lo deja inactivo y conserva sus resultados anteriores.
+- **Usuarios:** todas las cuentas, con filtros de personal y pacientes. Un usuario puede tener varios roles; se considera personal cuando tiene algún rol distinto de Paciente. Crear una cuenta para una persona existente reutiliza su identificación. La contraseña inicial se guarda exclusivamente como hash bcrypt.
+- **Roles y permisos:** asignación por módulo, acción y alcance. Los permisos de varios roles se suman y se consultan en cada petición. El menú refleja los permisos, y el servidor vuelve a comprobarlos. El administrador incorporado está protegido; los roles adicionales son configurables. Se impide desactivar la propia cuenta o dejar al sistema sin un administrador activo.
+- **Mi perfil:** datos personales, foto y cambio de contraseña para cualquier cuenta autenticada. El autoservicio conserva el documento de identidad. Las fotos se consultan únicamente dentro de la sesión de su propietario.
+- **Laboratorio:** nombre, RUC, dirección, teléfono, correo, zona horaria y logo. Los cambios requieren permisos del módulo Laboratorio. La instalación utiliza el primer registro de Laboratorio como identidad de la instancia; cada laboratorio instala y configura su propia instancia.
+
+La base mantiene sus **28 tablas**. Las imágenes se normalizan a PNG y se guardan en `var/imagenes`, fuera de la carpeta pública y del repositorio. Admite PNG, JPG y WebP de hasta 2 MB y 16 megapíxeles; las fotos se reducen a 512 px y el logo a 1024 px. Al mover o respaldar el sistema, conserva tanto la base como `var/imagenes`.
+
+## Recuperación por correo
+
+Completa estas variables en `.env` con los datos de tu proveedor y reinicia el servidor:
+
+```dotenv
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURITY=starttls
+SMTP_FROM=
+SMTP_USER=
+SMTP_PASSWORD=
+```
+
+`SMTP_SECURITY` admite `starttls` (normalmente puerto 587) o `ssl` (normalmente 465), con validación del certificado TLS. Hasta configurar `SMTP_HOST` y `SMTP_FROM`, el formulario informa que el servicio de correo no está disponible. No se muestran códigos en pantalla ni en registros.
+
+El usuario solicita un código de seis dígitos desde **Olvidé mi contraseña** y lo introduce con la nueva contraseña. El código vence a los diez minutos, solo se usa una vez y el siguiente envío invalida los anteriores. Se reutiliza `RecuperacionContrasena`: `tokenHash` guarda una huella HMAC-SHA-256 con el secreto del servidor y el usuario, nunca el código. Hay límites por IP y cuenta: tres envíos en diez minutos, diez envíos por IP en una hora, cinco confirmaciones por cuenta y veinte por IP en quince minutos. Para evitar seleccionar una cuenta incorrecta, la recuperación por correo requiere que ese correo corresponda a una sola cuenta activa; las cuentas que comparten correo deben actualizarlo desde su perfil.
+
+La recuperación sigue los criterios de caducidad, uso único y control de intentos de [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html). La respuesta de solicitud no revela si el correo está registrado. Cambiar o recuperar la contraseña invalida las sesiones anteriores y los códigos pendientes. Las contraseñas necesitan al menos diez caracteres y como máximo 72 bytes UTF-8. El indicador muestra esas reglas y la confirmación en tiempo real; combinar minúsculas, mayúsculas, números y símbolos es una recomendación de seguridad, no un requisito adicional.
+
+## Arquitectura
+
+Se utiliza un **monolito por capas**, desplegado como una sola aplicación FastAPI:
+
+```text
+public/                    Vistas HTML, JavaScript y recursos estáticos
+styles/                    Estilos Tailwind y componentes visuales
+src/presentacion/          Controladores HTTP de acceso, pacientes y gestión
+src/aplicacion/            Casos de uso y coordinación de operaciones
+src/dominio/               Validaciones y reglas independientes de HTTP y SQL
+src/infraestructura/       Repositorios PostgreSQL, conexiones, SMTP e imágenes
+src/app.py                 Composición, middleware y sesiones
+src/server.py              Inicio del servidor
+sql/                       Esquema y rutinas transaccionales
+tests/                     Pruebas separadas por tipo
+```
+
+Las rutas delegan en servicios; los servicios validan y utilizan repositorios; las escrituras relacionadas se agrupan en funciones o procedimientos transaccionales de PostgreSQL. Los módulos de compatibilidad de `src/` conservan las importaciones de las pruebas anteriores. Esta estructura permite ampliar el sistema sin desplegar servicios separados. Las rutas se organizan siguiendo las [herramientas de modularización de FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/).
+
+El sistema mantiene cookies HttpOnly, SameSite estricto, sesiones de dos horas, validación de origen y límites de intentos. Utiliza **una instancia y un proceso**: los límites y la revocación se guardan en memoria; reiniciar invalida las sesiones. En producción utiliza HTTPS, `APP_ENV=production` y un secreto persistente para conservar la validez de los códigos pendientes.
 
 ## Pruebas unitarias con unittest
 
@@ -138,6 +189,12 @@ El archivo `tests/excepciones/SGLC_Excepciones.ipynb` generado se puede importar
 
 ## Comprobaciones complementarias
 
+Las nuevas reglas de gestión se verifican por separado sin modificar los 60 casos originales:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.unitarias.test_gestion -v
+```
+
 Las comprobaciones HTTP usan **unittest + TestClient de FastAPI**. No forman parte de los 60 casos unitarios:
 
 ```powershell
@@ -171,27 +228,7 @@ npm.cmd run test:e2e
 
 Playwright levanta el backend Python con `.env.test` y prepara únicamente la base de pruebas. Conserva los recorridos de registro, pacientes, validaciones, modal centrado y vistas de escritorio/móvil.
 
-## Organización
-
-```text
-src/app.py             API, sesiones, cookies y permisos HTTP
-src/servicios.py       Servicios de usuarios y pacientes
-src/resultados.py      Validación de publicación de resultados
-src/validacion.py      Validación de documentos, formularios y filtros
-src/seguridad.py       Permisos, bcrypt y revocación
-src/db.py              Conexiones y consultas PostgreSQL
-src/server.py          Arranque con Uvicorn
-scripts/               Instalación de rutinas y utilidades de pruebas
-tests/unitarias/       60 pruebas con unittest
-tests/excepciones/     Cinco pruebas de publicación con pytest
-tests/componentes/     Comprobaciones HTTP con unittest
-tests/integracion/     Pruebas opcionales contra PostgreSQL temporal
-tests/browser/         Recorridos del frontend con Playwright
-public/                Frontend existente
-sql/                   Esquema y procedimientos existentes
-```
-
-Las fuentes del backend anterior se conservan en un respaldo externo y en el historial de Git. El backend activo se ejecuta exclusivamente con Python.
+La integración de gestión crea una base temporal nueva en el servidor de pruebas y la elimina al finalizar; requiere permiso para crear bases. Verifica médicos, catálogo de exámenes, usuarios, permisos, perfil, recuperación y revocación. Las imágenes de pruebas se guardan separadas de las reales.
 
 ## Problemas de inicio
 

@@ -9,4 +9,5 @@ if __name__ == '__main__':
     if not datos.get('PGDATABASE', '').startswith('medilab_test'):
         raise RuntimeError('Playwright requiere una base medilab_test* en .env.test.')
     os.environ.update({k: v for k, v in datos.items() if v is not None})
+    os.environ['SGLC_MEDIA_DIR'] = str(Path(__file__).resolve().parents[1] / 'var/pruebas')
     principal()

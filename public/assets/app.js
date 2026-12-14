@@ -1,8 +1,10 @@
+import { crearMarco, ilustracion, marcaSglc, politicaContrasena, icono } from './interfaz.js';
+import { mostrarGestion, mostrarPerfil, mostrarLaboratorio, mostrarInicio } from './gestion.js';
 import { errorCedula, errorContrasena, seguridadContrasena } from './validation.js';
 const raiz = document.querySelector('#app');
-const estadoAplicacion = { usuario: null, requiereAdministrador: false, pagina: 1, busqueda: '', estado: 'todos', solicitud: 0 };
+const estadoAplicacion = { usuario: null, requiereAdministrador: false, pagina: 1, busqueda: '', estado: 'todos', solicitud: 0, marca: {nombre: 'SGLC', logo: null} };
 const seleccionar = (selector, contenedor = document) => contenedor.querySelector(selector);
-const marca = '<div class="brand"><img src="/assets/logo.svg" alt=""><span>SGLC<span class="text-brand">.</span></span></div>';
+const marca = '<div class="brand">'+marcaSglc+'</div>';
 let temporizadorAviso;
 let consultaPersona;
 function mostrarAviso(mensaje) { const elemento = seleccionar('#toast'); elemento.textContent = mensaje; elemento.hidden = false; clearTimeout(temporizadorAviso); temporizadorAviso = setTimeout(() => { elemento.hidden = true; }, 4500); }
@@ -33,7 +35,7 @@ function camposPersona() {
   ${campo('correo','Correo electrónico','email','maxlength="254" autocomplete="email"')}
   <label class="field full">Dirección<input name="direccion" maxlength="250" autocomplete="street-address"></label>`;
 }
-const iconoOjo = (visible = false) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${visible ? '<path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c7 0 10 7 10 7a17 17 0 0 1-3.1 4.1M6.5 6.5A18 18 0 0 0 2 12s3 7 10 7a11 11 0 0 0 5.5-1.5"/>' : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'}</svg>`;
+const iconoOjo = (visible = false) => icono(visible?'EyeOff':'Eye');
 const botonOjo = () => `<button type="button" class="password-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false">${iconoOjo()}</button>`;
 function campoContrasena(nombre, etiqueta) {
   return `<label class="field">${etiqueta}<span class="password-wrap"><input name="${nombre}" type="password" required autocomplete="new-password">${botonOjo()}</span><small id="hint-${nombre}" class="field-hint" aria-live="polite"></small></label>`;
@@ -92,6 +94,8 @@ function configurarValidacion(formulario, registro = false) {
       seleccionar('#strength-label',formulario).textContent=seguridad.etiqueta;
       seleccionar('#password-length-rule',formulario).classList.toggle('met',Array.from(contrasenaIngresada.value).length>=10);
       seleccionar('#password-bytes-rule',formulario).classList.toggle('met',Boolean(contrasenaIngresada.value)&&new TextEncoder().encode(contrasenaIngresada.value).length<=72);
+      seleccionar('#password-match-rule',formulario)?.classList.toggle('met',Boolean(esConfirmacion.value)&&esConfirmacion.value===contrasenaIngresada.value);
+      for(const [id,regla] of [['lower',/\p{Ll}/u],['upper',/\p{Lu}/u],['number',/\p{N}/u],['symbol',/[^\p{L}\p{N}\s]/u]]) seleccionar('#password-'+id+'-rule',formulario)?.classList.toggle('met',regla.test(contrasenaIngresada.value));
       const noCoinciden=esConfirmacion.value && esConfirmacion.value!==contrasenaIngresada.value;esConfirmacion.setCustomValidity(noCoinciden?'Las contraseñas no coinciden. Vuelve a escribir la misma contraseña.':'');
       const confirmacion=seleccionar('#hint-confirmarContrasena',formulario);confirmacion.textContent=esConfirmacion.value ? noCoinciden?'Las contraseñas no coinciden.':'Las contraseñas coinciden.':'';confirmacion.classList.toggle('invalid-hint',Boolean(noCoinciden));esConfirmacion.setAttribute('aria-describedby',confirmacion.id);
     };
@@ -149,14 +153,14 @@ function configurarBusquedaPersona(formulario) {
 function mostrarAcceso(registrar) {
   const inicial = registrar && estadoAplicacion.requiereAdministrador;
   raiz.innerHTML = `<main class="auth-layout">
-  <aside class="auth-story">${marca}<div><div class="story-symbol" aria-hidden="true">✳</div><div class="eyebrow">LABORATORIO CLÍNICO</div><h1>El cuidado empieza<br>con una buena<br><span>conexión.</span></h1><p>Pacientes, información y atención en un mismo lugar. Más orden para tu laboratorio, más tiempo para las personas.</p></div><div class="story-footer">SGLC · Gestión de laboratorio clínico</div></aside>
-  <section class="auth-panel"><div class="auth-card ${registrar ? '' : 'narrow'}"><div class="eyebrow text-brand">${inicial ? 'BIENVENIDO A MEDILAB' : registrar ? 'TU ESPACIO DE SALUD' : 'QUÉ BUENO TENERTE AQUÍ'}</div><h2>${inicial ? 'Configura tu laboratorio' : registrar ? 'Crea tu cuenta' : 'Inicia sesión'}</h2><p class="auth-intro">${inicial ? 'Registra la primera cuenta para comenzar a trabajar.' : registrar ? 'Regístrate como paciente y mantén tus datos actualizados.' : 'Ingresa tus credenciales para acceder a tu espacio.'}</p>
+  <aside class="auth-story">${marca}${ilustracion()}<h1>Tu laboratorio,<br>más cerca de ti</h1></aside>
+  <section class="auth-panel"><div class="auth-card ${registrar ? '' : 'narrow'}"><div class="eyebrow text-brand">${inicial ? 'BIENVENIDO A SGLC' : registrar ? 'TU ESPACIO DE SALUD' : 'BIENVENIDO'}</div><h2>${inicial ? 'Configura tu laboratorio' : registrar ? 'Crea tu cuenta' : 'Ingresa a SGLC'}</h2><p class="auth-intro">${inicial ? 'Registra la primera cuenta para comenzar a trabajar.' : registrar ? 'Regístrate como paciente y mantén tus datos actualizados.' : 'Accede con tus credenciales para continuar.'}</p>
   ${inicial ? '<div class="notice"><strong>Primera cuenta · Administrador</strong><br>Esta cuenta tendrá los permisos iniciales de administración del laboratorio.</div>' : ''}
   <form id="auth-form"><div class="form-grid">${registrar ? camposPersona() : ''}
-  <label class="field full">Nombre de usuario *<input name="nombreUsuario" required minlength="3" maxlength="50" autocomplete="username" placeholder="${registrar ? 'Elige tu nombre de usuario' : 'Tu nombre de usuario'}">${registrar ? '<small class="field-hint">Entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo. Sin espacios.</small>' : ''}</label>
+  <label class="field full">Nombre de usuario *<input name="nombreUsuario" required minlength="3" maxlength="50" autocomplete="username" placeholder="${registrar ? 'Elige tu nombre de usuario' : 'Tu usuario'}">${registrar ? '<small class="field-hint">Entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo. Sin espacios.</small>' : ''}</label>
   ${registrar ? campoContrasena('contrasena','Contraseña *') + campoContrasena('confirmarContrasena','Confirmar contraseña *') : `<label class="field full">Contraseña *<span class="password-wrap"><input name="contrasena" type="password" required autocomplete="current-password" placeholder="Tu contraseña">${botonOjo()}</span></label>`}
-  ${registrar ? `<section class="password-policy full" aria-label="Política de contraseña"><div class="strength-heading"><strong>Seguridad estimada</strong><span id="strength-label">Sin evaluar</span></div><div id="password-strength" class="strength-meter" data-nivel="0" role="meter" aria-label="Nivel de seguridad estimado de la contraseña" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="Sin evaluar"><i></i><i></i><i></i><i></i></div><ul class="password-rules"><li id="password-length-rule">Al menos 10 caracteres.</li><li id="password-bytes-rule">Máximo 72 bytes; las tildes y emojis ocupan más de un byte.</li></ul><p><strong>Caracteres permitidos:</strong> letras mayúsculas y minúsculas (incluidas ñ y tildes), números, espacios y símbolos como <code>! @ # $ % &amp; * ? . _ - +</code>.</p><p>No es obligatorio combinarlos. Para mayor seguridad, usa una frase larga y evita secuencias o repeticiones. El nivel es orientativo; las dos reglas anteriores son los requisitos.</p></section>` : ''}
-  </div>${registrar ? '<p class="text-xs muted mt-3">Las contraseñas deben coincidir exactamente, incluidos los espacios. Los campos con * son obligatorios.</p>' : ''}<div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6" type="submit">${inicial ? 'Crear cuenta de administrador' : registrar ? 'Crear mi cuenta' : 'Entrar a SGLC'} <span aria-hidden="true">→</span></button></form>
+  ${registrar ? politicaContrasena() : ''}
+  </div>${!registrar ? '<a class="forgot-password" href="#/recuperar">Olvidé mi contraseña</a>' : ''}${registrar ? '<p class="text-xs muted mt-3">Las contraseñas deben coincidir exactamente, incluidos los espacios. Los campos con * son obligatorios.</p>' : ''}<div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6" type="submit">${inicial ? 'Crear cuenta de administrador' : registrar ? 'Crear mi cuenta' : 'Iniciar sesión'} ${icono('Arrow')}</button></form>
   ${inicial ? '' : `<p class="auth-switch">${registrar ? '¿Ya tienes una cuenta? <a href="#/login">Inicia sesión</a>' : '¿Eres paciente y aún no tienes cuenta? <a href="#/registro">Regístrate</a>'}</p>`}</div></section></main>`;
   const formulario = seleccionar('#auth-form'); configurarVisibilidadContrasena(formulario); configurarValidacion(formulario,registrar);
   formulario.addEventListener('submit', async evento => {
@@ -164,7 +168,7 @@ function mostrarAcceso(registrar) {
     try {
       await consultarApi(registrar ? '/auth/register' : '/auth/login', { method:'POST', body:JSON.stringify(datosFormulario(formulario)) });
       estadoAplicacion.usuario = await consultarApi('/auth/session'); estadoAplicacion.requiereAdministrador = false; estadoAplicacion.busqueda = ''; estadoAplicacion.pagina = 1;
-      location.hash = '#/pacientes';
+      location.hash = tienePermiso('consultar',true) ? '#/pacientes' : '#/perfil';
       mostrarAviso(registrar ? 'Tu cuenta está lista. Bienvenido a SGLC.' : 'Bienvenido de nuevo.');
     } catch (error) { mostrarErrores(formulario,error); }
     finally { boton.disabled = false; }
@@ -172,24 +176,18 @@ function mostrarAcceso(registrar) {
 }
 function mostrarPanel() {
   const todos = tienePermiso('consultar',true);
-  raiz.innerHTML = `<div class="shell"><aside class="sidebar">${marca}<nav aria-label="Menú principal"><p class="nav-label">ESPACIO DE TRABAJO</p><button class="nav-item" aria-current="page"><span class="nav-icon" aria-hidden="true">♧</span>${todos ? 'Pacientes' : 'Mi perfil'}</button></nav><div class="sidebar-bottom"><div class="side-note"><strong>La atención empieza aquí.</strong>Información organizada para acompañar mejor a cada paciente.</div><button class="btn btn-secondary w-full" id="logout">Cerrar sesión <span aria-hidden="true">↗</span></button></div></aside>
-  <div><header class="topbar"><div class="breadcrumb">Mi espacio <span class="mx-2">/</span> <strong>${todos ? 'Pacientes' : 'Mi perfil'}</strong></div><div class="user-profile"><div class="avatar" id="initials"></div><div><strong id="display-name"></strong><small id="display-role"></small></div></div></header>
-  <main class="content"><div class="page-heading"><div><h1>${todos ? 'Pacientes' : 'Mi perfil de paciente'}</h1><p>${todos ? 'Cada paciente, una atención más cercana.' : 'Consulta y mantén actualizada tu información personal.'}</p></div>${tienePermiso('crear',true) ? '<button class="btn btn-primary" id="new-patient"><span aria-hidden="true">＋</span> Nuevo paciente</button>' : ''}</div>
+  raiz.innerHTML = crearMarco(estadoAplicacion, 'pacientes', `  <main class="content"><div class="page-heading"><div><h1>${todos ? 'Pacientes' : 'Mi perfil de paciente'}</h1><p>${todos ? 'Cada paciente, una atención más cercana.' : 'Consulta y mantén actualizada tu información personal.'}</p></div>${tienePermiso('crear',true) ? `<button class="btn btn-primary" id="new-patient">${icono('Plus')} Nuevo paciente</button>` : ''}</div>
   <div class="overview"><section class="welcome"><div class="eyebrow text-brand">CUIDAMOS CADA DETALLE</div><h2>${todos ? 'Personas primero. Siempre.' : 'Tu información, a tu alcance.'}</h2><p>${todos ? 'Organiza los datos de tus pacientes y mantén su información al día, desde un solo lugar.' : 'Revisa tus datos de identificación y contacto para que podamos brindarte una mejor atención.'}</p></section><section class="stat-card"><div class="eyebrow muted">${todos ? 'PACIENTES EN LA VISTA' : 'MI ESPACIO'}</div><div class="number" id="total-count">—</div><p>${todos ? 'Registros según tu búsqueda actual' : 'Perfil personal de paciente'}</p></section></div>
   <section class="panel"><div class="panel-title">${todos ? 'Directorio de pacientes' : 'Mis datos personales'}<span class="count-badge" id="table-count">—</span></div>
   <form class="filters" id="search-form" role="search"><label class="sr-only" for="patient-search">Buscar pacientes</label><input class="search-input" type="search" id="patient-search" name="q" placeholder="Buscar por nombre, apellido o documento" maxlength="100"><label class="sr-only" for="filter-state">Estado</label><select id="filter-state"><option value="todos">Todos los estados</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select><button class="btn btn-secondary" type="submit">Buscar</button></form>
   <div id="list-error" class="error-message mx-6" role="alert" hidden></div><div class="table-scroll"><table><thead><tr><th>Paciente</th><th>Documento</th><th>Contacto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="patient-rows"></tbody></table></div><div id="empty" class="empty" hidden></div>
-  <footer class="table-footer"><span id="result-range"></span><div class="pagination"><button class="btn btn-secondary" id="previous" aria-label="Página anterior">←</button><span id="page-label"></span><button class="btn btn-secondary" id="next" aria-label="Página siguiente">→</button></div></footer></section><div class="footnote"><span>SGLC · Laboratorio clínico</span><span>La información de tus pacientes, en buenas manos.</span></div></main></div></div>
-  <dialog id="patient-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button class="btn btn-link" id="close-dialog" aria-label="Cerrar">✕</button></div><div class="dialog-body"><p class="detail-note">Los campos con * son obligatorios. Los datos de identificación se comparten con los demás perfiles de esta persona.</p><form id="patient-form"><div class="form-grid">${camposPersona()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button type="button" class="btn btn-secondary" id="cancel-dialog">Cerrar</button><button type="submit" class="btn btn-primary" id="save-patient">Guardar paciente</button></div></form></div></dialog>
-  <dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-header"><h2 id="confirm-title">Cambiar estado del paciente</h2></div><div class="dialog-body"><p id="confirm-message" class="text-sm leading-6"></p><div id="confirm-error" class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-secondary" id="cancel-state">Cancelar</button><button class="btn btn-primary" id="confirm-state">Confirmar cambio</button></div></div></dialog>`;
+  <footer class="table-footer"><span id="result-range"></span><div class="pagination"><button class="btn btn-secondary" id="previous" aria-label="Página anterior">←</button><span id="page-label"></span><button class="btn btn-secondary" id="next" aria-label="Página siguiente">→</button></div></footer></section><div class="footnote"><span>SGLC · Laboratorio clínico</span><span>La información de tus pacientes, en buenas manos.</span></div></main>
+  <dialog id="patient-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button class="btn btn-link" id="close-dialog" aria-label="Cerrar">${icono('Close')}</button></div><div class="dialog-body"><p class="detail-note">Los campos con * son obligatorios. Los datos de identificación se comparten con los demás perfiles de esta persona.</p><form id="patient-form"><div class="form-grid">${camposPersona()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button type="button" class="btn btn-secondary" id="cancel-dialog">Cerrar</button><button type="submit" class="btn btn-primary" id="save-patient">Guardar paciente</button></div></form></div></dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-header"><h2 id="confirm-title">Cambiar estado del paciente</h2></div><div class="dialog-body"><p id="confirm-message" class="text-sm leading-6"></p><div id="confirm-error" class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-secondary" id="cancel-state">Cancelar</button><button class="btn btn-primary" id="confirm-state">Confirmar cambio</button></div></div></dialog>`);
   seleccionar('#display-name').textContent = `${estadoAplicacion.usuario.nombres} ${estadoAplicacion.usuario.apellidos}`;
-  seleccionar('#initials').textContent = (estadoAplicacion.usuario.nombres[0] + estadoAplicacion.usuario.apellidos[0]).toUpperCase();
+  if(!estadoAplicacion.foto)seleccionar('#initials').textContent = (estadoAplicacion.usuario.nombres[0] + estadoAplicacion.usuario.apellidos[0]).toUpperCase();
   seleccionar('#display-role').textContent = estadoAplicacion.usuario.roles.join(' · ') || 'Sin rol asignado';
   seleccionar('#patient-search').value = estadoAplicacion.busqueda; seleccionar('#filter-state').value = estadoAplicacion.estado;
-  seleccionar('#logout').addEventListener('click', async () => {
-    try { await consultarApi('/auth/logout',{method:'POST',body:'{}'}); estadoAplicacion.usuario = null; location.hash = '#/login'; }
-    catch(error) { mostrarAviso(error.message); }
-  });
   seleccionar('#new-patient')?.addEventListener('click', () => abrirPaciente());
   configurarValidacion(seleccionar('#patient-form'));
   consultaPersona=configurarBusquedaPersona(seleccionar('#patient-form'));
@@ -210,8 +208,8 @@ function crearFilaPaciente(paciente) {
       const acciones=celda(fila,''); const grupo=document.createElement('div');grupo.className='row-actions';acciones.append(grupo);
       const propio=paciente.idPersona===estadoAplicacion.usuario.idPersona;
       const editable=tienePermiso('editar',true)||(tienePermiso('editar')&&propio);
-      const vista=document.createElement('button');vista.className='btn btn-link';vista.textContent=editable?'Editar':'Ver datos';vista.setAttribute('aria-label',`${vista.textContent} de ${paciente.nombres} ${paciente.apellidos}`);vista.addEventListener('click',()=>abrirPaciente(paciente.idPaciente, !editable));grupo.append(vista);
-      if(tienePermiso('activar',true)) { const alternar=document.createElement('button');alternar.className='btn btn-link muted';alternar.textContent=paciente.activo?'Desactivar':'Activar';alternar.addEventListener('click',()=>cambiarEstado(paciente));grupo.append(alternar); }
+      const vista=document.createElement('button');vista.className='btn btn-link';vista.innerHTML=icono(editable?'Edit':'Eye')+`<span>${editable?'Editar':'Ver datos'}</span>`;vista.setAttribute('aria-label',`${vista.textContent} de ${paciente.nombres} ${paciente.apellidos}`);vista.addEventListener('click',()=>abrirPaciente(paciente.idPaciente, !editable));grupo.append(vista);
+      if(tienePermiso('activar',true)) { const alternar=document.createElement('button');alternar.className='btn btn-link muted';alternar.innerHTML=icono(paciente.activo?'Power':'Activate')+`<span>${paciente.activo?'Desactivar':'Activar'}</span>`;alternar.addEventListener('click',()=>cambiarEstado(paciente));grupo.append(alternar); }
       return fila;
 }
 function mostrarListaVacia(resultado) {
@@ -264,15 +262,46 @@ function cambiarEstado(paciente) {
   };
   seleccionar('#confirm-dialog').showModal();
 }
+
+function contextoInterfaz() {
+  return {raiz, estado:estadoAplicacion, api:consultarApi,
+    marco:(pagina,contenido)=>crearMarco(estadoAplicacion,pagina,contenido),
+    permiso:(modulo,accion)=>estadoAplicacion.usuario?.permisos.some(p=>p.modulo===modulo&&p.accion===accion&&p.alcance==='todos'),
+    aviso:mostrarAviso,camposPersona,configurarValidacion,contrasena:campoContrasena,
+    ojos:configurarVisibilidadContrasena,errores:mostrarErrores,datos:datosFormulario};
+}
+function configurarMenu() {
+  seleccionar('#logout')?.addEventListener('click',async()=>{try{await consultarApi('/auth/logout',{method:'POST',body:'{}'});estadoAplicacion.usuario=null;location.hash='#/login';}catch(error){mostrarAviso(error.message);}});
+  seleccionar('#mobile-menu')?.addEventListener('click',()=>{const abierta=seleccionar('.sidebar').classList.toggle('is-open');seleccionar('#mobile-menu').setAttribute('aria-expanded',String(abierta));});
+}
+function mostrarRecuperacion() {
+  raiz.innerHTML=`<main class="auth-layout"><aside class="auth-story">${marca}${ilustracion()}<h1>Tu laboratorio,<br>más cerca de ti</h1></aside><section class="auth-panel"><div class="auth-card narrow"><div class="eyebrow text-brand">RECUPERA TU ACCESO</div><h2>Olvidé mi contraseña</h2><p class="auth-intro">Te enviaremos un código de seis dígitos al correo de tu cuenta.</p><form id="solicitar-codigo"><div class="form-grid">${campo('correo','Correo electrónico','email','required maxlength="254" autocomplete="email" class="full"')}</div><div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6">Enviar código</button></form><form id="confirmar-codigo" hidden><p class="notice" id="aviso-codigo"></p><div class="form-grid">${campo('codigo','Código de seis dígitos *','text','required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"')}${campoContrasena('contrasena','Nueva contraseña *')}${campoContrasena('confirmarContrasena','Confirmar contraseña *')}${politicaContrasena()}</div><div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6">Guardar contraseña</button><button type="button" class="btn btn-link w-full" id="reenviar-codigo">Enviar otro código</button></form><p class="auth-switch"><a href="#/login">Volver al inicio de sesión</a></p></div></section></main>`;
+  const solicitar=seleccionar('#solicitar-codigo'),confirmar=seleccionar('#confirmar-codigo');let correo='';
+  configurarValidacion(confirmar,true);configurarVisibilidadContrasena(confirmar);
+  async function enviar(form){const boton=form.querySelector('button');boton.disabled=true;try{correo=solicitar.elements.correo.value;const respuesta=await consultarApi('/auth/recuperacion/solicitar',{method:'POST',body:JSON.stringify({correo})});seleccionar('#aviso-codigo').textContent=respuesta.message;solicitar.hidden=true;confirmar.hidden=false;}catch(error){mostrarErrores(form,error);}finally{boton.disabled=false;}}
+  solicitar.onsubmit=ev=>{ev.preventDefault();enviar(solicitar);};
+  seleccionar('#reenviar-codigo').onclick=()=>enviar(confirmar);
+  confirmar.onsubmit=async ev=>{ev.preventDefault();const boton=confirmar.querySelector('button');boton.disabled=true;try{await consultarApi('/auth/recuperacion/confirmar',{method:'POST',body:JSON.stringify({...datosFormulario(confirmar),correo})});mostrarAviso('Contraseña actualizada. Inicia sesión.');location.hash='#/login';}catch(error){mostrarErrores(confirmar,error);}finally{boton.disabled=false;}};
+}
+let secuenciaRuta=0;
 async function mostrarRuta() {
+  const secuencia=++secuenciaRuta;
   try {
     const codigoEstado=await consultarApi('/auth/status');estadoAplicacion.requiereAdministrador=codigoEstado.necesitaAdministrador;
-    if(!estadoAplicacion.usuario) { try { estadoAplicacion.usuario=await consultarApi('/auth/session'); } catch(error) { if(error.estadoHttp!==401) throw error; } }
-    const destino=estadoAplicacion.usuario?'#/pacientes':estadoAplicacion.requiereAdministrador?'#/registro':location.hash==='#/registro'?'#/registro':'#/login';
-    if(location.hash!==destino) { location.hash=destino; return; }
-    if(estadoAplicacion.usuario) mostrarPanel(); else mostrarAcceso(destino==='#/registro');
+    try{estadoAplicacion.usuario=await consultarApi('/auth/session');}catch(error){if(error.estadoHttp!==401)throw error;estadoAplicacion.usuario=null;}
+    estadoAplicacion.marca=await consultarApi('/marca');
+    if(secuencia!==secuenciaRuta)return;
+    if(!estadoAplicacion.usuario){const destino=estadoAplicacion.requiereAdministrador?'#/registro':['#/registro','#/recuperar'].includes(location.hash)?location.hash:'#/login';if(location.hash!==destino){location.hash=destino;return;}if(destino==='#/recuperar')mostrarRecuperacion();else mostrarAcceso(destino==='#/registro');return;}
+    const perfilActual=await consultarApi('/perfil');estadoAplicacion.foto=perfilActual.foto;
+    if(secuencia!==secuenciaRuta)return;
+    const pagina=location.hash.slice(2);const rutas=['inicio','pacientes','medicos','examenes','usuarios','roles','laboratorio','perfil'];
+    if(!rutas.includes(pagina)){location.hash='#/inicio';return;}
+    const h=contextoInterfaz();h.vigente=()=>secuencia===secuenciaRuta;
+    if(!['inicio','perfil','pacientes'].includes(pagina)&&!h.permiso(pagina,'consultar')){location.hash='#/inicio';mostrarAviso('No tienes permiso para ese módulo.');return;}
+    if(pagina==='pacientes')mostrarPanel();else if(pagina==='inicio')await mostrarInicio(h);else if(pagina==='perfil')await mostrarPerfil(h);else if(pagina==='laboratorio')await mostrarLaboratorio(h);else await mostrarGestion(pagina,h);
+    if(secuencia===secuenciaRuta)configurarMenu();
   } catch(error) {
-    raiz.innerHTML='<main class="loading-screen"><div class="brand"><img src="/assets/logo.svg" alt="">SGLC</div><p id="connection-error" class="error-message"></p><button class="btn btn-primary" id="retry">Volver a intentar</button></main>';
+    raiz.innerHTML='<main class="loading-screen"><div class="brand">SGLC</div><p id="connection-error" class="error-message"></p><button class="btn btn-primary" id="retry">Volver a intentar</button></main>';
     seleccionar('#connection-error').textContent=error.message;seleccionar('#retry').onclick=mostrarRuta;
   }
 }

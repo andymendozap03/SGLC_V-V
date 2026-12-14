@@ -13,7 +13,7 @@ def principal():
     aplicacion = crear_aplicacion(GrupoConexiones(), os.getenv('JWT_SECRET'),
         origen=os.getenv('APP_ORIGIN', f'http://localhost:{puerto}'),
         produccion=os.getenv('APP_ENV', os.getenv('NODE_ENV')) == 'production',
-        cerrar_conexiones=True)
+        cerrar_conexiones=True, carpeta_imagenes=os.getenv('SGLC_MEDIA_DIR'))
     uvicorn.run(aplicacion, host=os.getenv('HOST', '127.0.0.1'), port=puerto, workers=1)
 
 

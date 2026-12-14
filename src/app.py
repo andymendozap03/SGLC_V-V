@@ -1,4 +1,4 @@
-"""API compatible con el frontend existente; FastAPI sustituye a Express."""
+"""Composición del monolito: middleware, sesiones y registro de controladores."""
 import json
 import logging
 import secrets
@@ -14,7 +14,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from .seguridad import validar_secreto, puede, revocar_sesion, generar_hash, comparar_hash, origen_permitido
-from .servicios import Servicios
+from .aplicacion.servicios import Servicios
+from .aplicacion.servicios_gestion import ServiciosGestion
+from .infraestructura.repositorio_gestion import RepositorioGestion
+from .infraestructura.correo import CorreoSMTP
+from .infraestructura.imagenes import AlmacenImagenes
+from .presentacion.rutas_base import registrar_rutas_base
+from .presentacion.rutas_gestion import registrar_gestion
 from .validacion import ErrorValidacion, validar_acceso, validar_registro, validar_documento
 
 
@@ -31,7 +37,8 @@ def respuesta_error(error):
     codigo = getattr(error, 'sqlstate', None) or getattr(error, 'code', None)
     mensajes = {
         '23505': (409, 'Ya existe una persona con ese documento o una cuenta con ese nombre de usuario.'),
-        'P0002': (404, 'Paciente no encontrado.'),
+        'P0002': (404, 'Registro no encontrado.'),
+        '23503': (400, 'Revisa las relaciones seleccionadas: algún registro no está disponible.'),
         '42501': (403, 'No tienes permiso para esta acción.'),
         '22023': (400, 'Los datos enviados no son válidos.'),
         '22007': (400, 'Los datos enviados no son válidos.'),
@@ -58,7 +65,7 @@ class Limites:
         with self.cerrojo:
             # Retira claves abandonadas para no acumular IP indefinidamente.
             for clave in list(self.registros):
-                if not self.registros[clave] or self.registros[clave][-1] <= ahora - 900:
+                if not self.registros[clave] or self.registros[clave][-1] <= ahora - 86400:
                     del self.registros[clave]
             cola = self.registros[(clase, ip)]
             while cola and cola[0] <= ahora - ventana:
@@ -78,10 +85,11 @@ class Limites:
 
 
 def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
-                     produccion=False, limitar_intentos=True, cerrar_conexiones=False):
+                     produccion=False, limitar_intentos=True, cerrar_conexiones=False, carpeta_imagenes=None):
     validar_secreto(secreto)
     secreto_firma = secreto + ':' + secrets.token_hex(32)
     sesiones_revocadas, cerrojo_sesiones = {}, RLock()
+    versiones_sesion = {}
     limites = Limites()
     servicios = Servicios(conexiones, generar_hash, comparar_hash, generar_hash(secrets.token_hex(32)))
 
@@ -114,7 +122,7 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
                     cuerpo = bytearray()
                     async for bloque in solicitud.stream():
                         cuerpo.extend(bloque)
-                        if len(cuerpo) > 24 * 1024:
+                        if len(cuerpo) > (3 * 1024 * 1024 if solicitud.url.path in ('/api/perfil/foto', '/api/laboratorio/logo') else (24 * 1024 if solicitud.url.path.startswith('/api/auth/') else 128 * 1024)):
                             raise ErrorHTTP(413, 'El formulario es demasiado grande.')
                     try:
                         # Rechaza NaN/Infinity, que tampoco admite JSON.parse.
@@ -168,7 +176,7 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
     def emitir_sesion(respuesta, identificador):
         ahora = int(time.time())
         token = jwt.encode({'sub': str(identificador), 'jti': secrets.token_hex(16),
-            'iat': ahora, 'exp': ahora + 7200, 'iss': 'medilab', 'aud': 'medilab-web'},
+            'version': versiones_sesion.get(identificador, 0), 'iat': ahora, 'exp': ahora + 7200, 'iss': 'medilab', 'aud': 'medilab-web'},
             secreto_firma, algorithm='HS256')
         respuesta.set_cookie('medilab_session', token, max_age=7200,
             httponly=True, secure=produccion, samesite='strict', path='/')
@@ -179,9 +187,9 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
                 algorithms=['HS256'], issuer='medilab', audience='medilab-web',
                 options={'require': ['sub', 'jti', 'exp', 'iat']})
             with cerrojo_sesiones:
-                if sesion['jti'] in sesiones_revocadas:
+                if sesion['jti'] in sesiones_revocadas or sesion.get('version', 0) != versiones_sesion.get(int(sesion['sub']), 0):
                     raise jwt.InvalidTokenError()
-        except jwt.InvalidTokenError:
+        except (jwt.InvalidTokenError, ValueError, TypeError):
             raise ErrorHTTP(401, 'Inicia sesión para continuar.')
         usuario = servicios.obtener_usuario_sesion(sesion['sub'])
         if not usuario:
@@ -196,69 +204,18 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
             return usuario
         return comprobar
 
-    @aplicacion.get('/api/auth/status')
-    def estado_inicial():
-        return servicios.consultar_estado_inicial()
-
-    @aplicacion.post('/api/auth/register')
-    def registrar(solicitud: Request):
-        resultado = servicios.registrar_usuario(solicitud.state.datos)
-        respuesta = JSONResponse({'esAdministrador': resultado['esAdministrador']}, status_code=201)
-        emitir_sesion(respuesta, resultado['idUsuario'])
-        return respuesta
-
-    @aplicacion.post('/api/auth/login')
-    def acceder(solicitud: Request):
-        identificador = servicios.verificar_credenciales(solicitud.state.datos)
-        if identificador is None:
-            raise ErrorHTTP(401, 'Usuario o contraseña incorrectos.')
-        respuesta = JSONResponse({'message': 'Sesión iniciada.'})
-        emitir_sesion(respuesta, identificador)
-        return respuesta
-
-    @aplicacion.get('/api/auth/session')
-    def consultar_sesion(usuario=Depends(autenticar)):
-        return usuario
-
-    @aplicacion.post('/api/auth/logout')
-    def cerrar_sesion(solicitud: Request, _usuario=Depends(autenticar)):
+    registrar_rutas_base(aplicacion, servicios, conexiones, autenticar, exigir_permiso,
+        emitir_sesion, sesiones_revocadas, cerrojo_sesiones, produccion, ErrorHTTP)
+    gestion = ServiciosGestion(RepositorioGestion(conexiones), CorreoSMTP(), secreto,
+                              generar_hash, comparar_hash)
+    aplicacion.state.gestion = gestion
+    def invalidar_sesiones(usuario):
         with cerrojo_sesiones:
-            revocar_sesion(sesiones_revocadas, solicitud.state.sesion, time.time())
-        respuesta = JSONResponse({'message': 'Sesión cerrada.'})
-        respuesta.delete_cookie('medilab_session', path='/', httponly=True, secure=produccion, samesite='strict')
-        return respuesta
-
-    @aplicacion.get('/api/personas/por-documento')
-    def persona_documento(solicitud: Request, usuario=Depends(exigir_permiso('crear', True))):
-        if not puede(usuario, 'consultar', True):
-            raise ErrorHTTP(403, 'No tienes permiso para esta acción.')
-        datos = validar_documento(dict(solicitud.query_params))
-        filas = conexiones.consultar('SELECT public.fn_persona_por_documento(%s,%s,%s) AS persona',
-            [usuario['idUsuario'], datos['tipoDocumento'], datos['numeroDocumento']])
-        return {'persona': filas[0]['persona']}
-
-    @aplicacion.get('/api/pacientes')
-    def listar(solicitud: Request, usuario=Depends(exigir_permiso('consultar'))):
-        return servicios.listar_pacientes(usuario['idUsuario'], dict(solicitud.query_params))
-
-    @aplicacion.get('/api/pacientes/{identificador}')
-    def obtener(identificador: str, usuario=Depends(exigir_permiso('consultar'))):
-        paciente = servicios.obtener_paciente(usuario['idUsuario'], identificador)
-        if paciente is None:
-            raise ErrorHTTP(404, 'Paciente no encontrado.')
-        return paciente
-
-    @aplicacion.post('/api/pacientes', status_code=201)
-    def crear(solicitud: Request, usuario=Depends(exigir_permiso('crear', True))):
-        return servicios.guardar_paciente(usuario['idUsuario'], None, solicitud.state.datos)
-
-    @aplicacion.put('/api/pacientes/{identificador}')
-    def editar(identificador: str, solicitud: Request, usuario=Depends(exigir_permiso('editar'))):
-        return servicios.guardar_paciente(usuario['idUsuario'], identificador, solicitud.state.datos)
-
-    @aplicacion.patch('/api/pacientes/{identificador}/estado')
-    def cambiar_estado(identificador: str, solicitud: Request, usuario=Depends(exigir_permiso('activar', True))):
-        return servicios.cambiar_estado_paciente(usuario['idUsuario'], identificador, solicitud.state.datos)
+            versiones_sesion[usuario] = versiones_sesion.get(usuario, 0) + 1
+    imagenes = AlmacenImagenes(carpeta_imagenes or Path(__file__).resolve().parents[1] / 'var/imagenes')
+    aplicacion.state.imagenes = imagenes
+    registrar_gestion(aplicacion, gestion, imagenes,
+        autenticar, limites, limitar_intentos, invalidar_sesiones, ErrorHTTP)
 
     @aplicacion.api_route('/api/{ruta:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'])
     def ruta_api_desconocida(ruta: str):

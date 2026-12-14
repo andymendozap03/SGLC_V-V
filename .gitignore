@@ -36,3 +36,7 @@ htmlcov/
 # Material regenerable de Deepnote
 /tests/excepciones/material_deepnote.json
 /tests/excepciones/SGLC_Excepciones.ipynb
+
+# Archivos de usuario y copias de seguridad locales
+/var/
+*.backup
