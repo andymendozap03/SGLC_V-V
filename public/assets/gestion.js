@@ -1,13 +1,13 @@
 import { camposExamen, montarEditorExamen } from './editor_examen.js';
-import { escapar as e, politicaContrasena, icono, actualizarIdentidad } from './interfaz.js';
+import { etiquetaCampo, escapar as e, politicaContrasena, icono, actualizarIdentidad } from './interfaz.js';
 
 const nombres={medicos:'Médicos',examenes:'Exámenes y precios',usuarios:'Usuarios',roles:'Roles y permisos'};
 const singular={medicos:'médico',examenes:'examen',usuarios:'usuario',roles:'rol'};
 const claves={medicos:'idMedico',examenes:'idExamen',usuarios:'idUsuario',roles:'idRol'};
 const descripciones={medicos:'Administra los médicos remitentes, sus especialidades y comisiones.',examenes:'Configura el catálogo, los precios y los parámetros de cada examen.',usuarios:'Gestiona las cuentas de acceso del personal y de los pacientes.',roles:'Define lo que puede consultar, crear o modificar cada rol.'};
 const encabezado=(titulo,descripcion,accion='')=>`<div class="page-heading"><div><h1>${titulo}</h1><p>${descripcion}</p></div>${accion}</div>`;
-const campo=(nombre,etiqueta,tipo='text',atributos='')=>`<label class="field">${etiqueta}<input name="${nombre}" type="${tipo}" ${atributos}></label>`;
-const seleccion=(nombre,etiqueta,opciones)=>`<label class="field">${etiqueta}<select name="${nombre}" required><option value="">Seleccionar</option>${opciones}</select></label>`;
+const campo=(nombre,etiqueta,tipo='text',atributos='')=>`<label class="field">${etiquetaCampo(etiqueta,/\brequired\b/.test(atributos))}<input name="${nombre}" type="${tipo}" ${atributos}></label>`;
+const seleccion=(nombre,etiqueta,opciones)=>`<label class="field">${etiquetaCampo(etiqueta,true)}<select name="${nombre}" required><option value="">Seleccionar</option>${opciones}</select></label>`;
 const opcion=(id,nombre)=>`<option value="${e(id)}">${e(nombre)}</option>`;
 const estado=(activo)=>`<span class="status ${activo?'':'off'}">${activo?'Activo':'Inactivo'}</span>`;
 
@@ -48,7 +48,7 @@ export async function mostrarGestion(modulo, h) {
   function errores(form,error){h.errores(form,error);}
   function camposExtra(item) {
     if(modulo==='medicos') return campo('comision','Comisión (%) *','number','required min="0" max="100" step="0.0001" value="0.0000"')+`<section class="field full"><span>Especialidades · selecciona una principal</span><div class="check-list">${catalogos.especialidades.map(s=>`<label><input type="checkbox" name="especialidad" value="${s.idEspecialidad}"> ${e(s.nombre)} <span class="principal-option"><input type="radio" name="principal" value="${s.idEspecialidad}" aria-label="Principal: ${e(s.nombre)}"> Principal</span></label>`).join('')||'<p class="muted">Crea una especialidad para asociarla al médico.</p>'}</div></section><div class="inline-add full">${campo('nuevoCatalogo','Nueva especialidad','text','maxlength="150"')}<button type="button" class="btn btn-secondary" id="agregar-catalogo">Agregar</button></div>`;
-    if(modulo==='usuarios')return campo('nombreUsuario','Nombre de usuario *','text','required minlength="3" maxlength="50"')+`<section class="field full"><span>Roles *</span><div class="check-list">${catalogos.roles.filter(r=>r.activo||item?.roles.some(i=>i.idRol===r.idRol)).map(r=>`<label><input type="checkbox" name="rol" value="${r.idRol}"> ${e(r.nombre)}${r.activo?'':' (inactivo)'}</label>`).join('')}</div></section>`+(!item?contrasena('contrasena','Contraseña *')+contrasena('confirmarContrasena','Confirmar contraseña *')+politicaContrasena():'');
+    if(modulo==='usuarios')return campo('nombreUsuario','Nombre de usuario *','text','required minlength="3" maxlength="50"')+`<section class="field full">${etiquetaCampo('Roles',true)}<div class="check-list">${catalogos.roles.filter(r=>r.activo||item?.roles.some(i=>i.idRol===r.idRol)).map(r=>`<label><input type="checkbox" name="rol" value="${r.idRol}"> ${e(r.nombre)}${r.activo?'':' (inactivo)'}</label>`).join('')}</div></section>`+(!item?contrasena('contrasena','Contraseña *')+contrasena('confirmarContrasena','Confirmar contraseña *')+politicaContrasena():'');
     if(modulo==='roles')return campo('codigo','Código *','text','required maxlength="50"')+campo('nombre','Nombre del rol *','text','required maxlength="150"')+`<label class="field full">Descripción<textarea name="descripcion" maxlength="2000" rows="2"></textarea></label><section class="field full"><span>Permisos</span><div class="permission-grid">${Object.entries(Object.groupBy(catalogos.permisos,p=>p.modulo)).map(([grupo,permisos])=>`<fieldset><legend>${e(grupo)}</legend>${permisos.map(p=>`<label><input type="checkbox" name="permiso" value="${p.idPermiso}"> ${e(p.accion)} <small>${e(p.alcance==='propios'?'Solo propios':'Todos')}</small></label>`).join('')}</fieldset>`).join('')}</div></section>`;
     return camposExamen(catalogos,permiso('examenes','crear'));
   }
@@ -106,7 +106,7 @@ export async function mostrarGestion(modulo, h) {
       const actual=++secuencia;if(!numero.value||!numero.checkValidity())return;
       try{
         const respuesta=await api('/'+modulo+'/persona?'+new URLSearchParams({tipoDocumento:tipo.value,numeroDocumento:numero.value.trim()}));if(actual!==secuencia||!raiz.contains(form))return;
-        if(respuesta.persona){for(const entrada of form.querySelectorAll('[name]'))if(respuesta.persona[entrada.name]!=null&&entrada.name!=='nombreUsuario')entrada.value=respuesta.persona[entrada.name];const avisoPersona=$('#persona-encontrada');avisoPersona.hidden=false;avisoPersona.textContent='Persona encontrada. Se reutilizarán sus datos sin duplicarla.';}
+        if(respuesta.persona){for(const entrada of form.querySelectorAll('[name]'))if(respuesta.persona[entrada.name]!=null&&entrada.name!=='nombreUsuario')entrada.value=respuesta.persona[entrada.name];const avisoPersona=$('#persona-encontrada');avisoPersona.hidden=false;avisoPersona.textContent='Persona encontrada';}
       }catch(error){errores(form,error);}
     });
   }

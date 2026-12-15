@@ -1,6 +1,6 @@
 import { mostrarSelectorPerfil } from './perfiles.js';
 import { mostrarDashboard } from './dashboard.js';
-import { crearMarco, ilustracion, marcaSglc, politicaContrasena, icono, identidadLaboratorio, actualizarIdentidad, escapar } from './interfaz.js';
+import { etiquetaCampo, crearMarco, ilustracion, marcaSglc, politicaContrasena, icono, identidadLaboratorio, actualizarIdentidad, escapar } from './interfaz.js';
 import { mostrarGestion, mostrarPerfil, mostrarLaboratorio } from './gestion.js';
 import { errorCedula, errorContrasena, seguridadContrasena } from './validation.js';
 const raiz = document.querySelector('#app');
@@ -26,14 +26,14 @@ async function consultarApi(rutaDestino, opciones = {}) {
   return resultado;
 }
 const tienePermiso = (accion, todos = false) => estadoAplicacion.usuario?.permisos.some(permiso => permiso.modulo === 'pacientes' && permiso.accion === accion && (!todos || permiso.alcance === 'todos'));
-const campo = (nombre, etiqueta, tipo = 'text', atributosAdicionales = '') => `<label class="field">${etiqueta}<input name="${nombre}" type="${tipo}" ${atributosAdicionales}></label>`;
+const campo = (nombre, etiqueta, tipo = 'text', atributosAdicionales = '') => `<label class="field">${etiquetaCampo(etiqueta,/\brequired\b/.test(atributosAdicionales))}<input name="${nombre}" type="${tipo}" ${atributosAdicionales}></label>`;
 function camposPersona() {
-  return `<label class="field">Tipo de documento *<select name="tipoDocumento" required><option value="cedula">Cédula</option><option value="pasaporte">Pasaporte</option><option value="otro">Otro</option></select></label>
+  return `<label class="field">${etiquetaCampo('Tipo de documento',true)}<select name="tipoDocumento" required><option value="cedula">Cédula</option><option value="pasaporte">Pasaporte</option><option value="otro">Otro</option></select></label>
   ${campo('numeroDocumento','Número de documento *','text','required maxlength="25" autocomplete="off"')}
   ${campo('nombres','Nombres *','text','required maxlength="150" autocomplete="given-name"')}
   ${campo('apellidos','Apellidos *','text','required maxlength="150" autocomplete="family-name"')}
   ${campo('fechaNacimiento','Fecha de nacimiento *','date','required min="1900-01-01" max="'+new Date().toISOString().slice(0,10)+'" autocomplete="bday"')}
-  <label class="field">Sexo *<select name="sexo" required><option value="">Seleccionar</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="intersexual">Intersexual</option><option value="no_informado">No informado</option></select></label>
+  <label class="field">${etiquetaCampo('Sexo',true)}<select name="sexo" required><option value="">Seleccionar</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="intersexual">Intersexual</option><option value="no_informado">No informado</option></select></label>
   ${campo('telefono','Teléfono','tel','maxlength="25" autocomplete="tel"')}
   ${campo('correo','Correo electrónico','email','maxlength="254" autocomplete="email"')}
   <label class="field full">Dirección<input name="direccion" maxlength="250" autocomplete="street-address"></label>`;
@@ -41,7 +41,7 @@ function camposPersona() {
 const iconoOjo = (visible = false) => icono(visible?'EyeOff':'Eye');
 const botonOjo = () => `<button type="button" class="password-toggle" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false">${iconoOjo()}</button>`;
 function campoContrasena(nombre, etiqueta) {
-  return `<label class="field">${etiqueta}<span class="password-wrap"><input name="${nombre}" type="password" required autocomplete="new-password">${botonOjo()}</span><small id="hint-${nombre}" class="field-hint" aria-live="polite"></small></label>`;
+  return `<label class="field">${etiquetaCampo(etiqueta,true)}<span class="password-wrap"><input name="${nombre}" type="password" required autocomplete="new-password">${botonOjo()}</span><small id="hint-${nombre}" class="field-hint" aria-live="polite"></small></label>`;
 }
 function configurarVisibilidadContrasena(contenedor) {
   contenedor.querySelectorAll('.password-toggle').forEach(boton => boton.addEventListener('click', () => {
@@ -130,7 +130,7 @@ function configurarBusquedaPersona(formulario) {
       if(resultado.persona) {
         personaVinculada=resultado.persona;
         for(const nombre of nombresCampos) { const entrada=formulario.elements.namedItem(nombre);entrada.value=personaVinculada[nombre]||'';valoresVinculados[nombre]=entrada.value;if(entrada.tagName==='SELECT') entrada.disabled=true;else entrada.readOnly=true; }
-        mostrar(personaVinculada.idPaciente ? 'Esta persona ya está registrada como paciente. Cierra este formulario y utiliza Editar en el directorio para actualizarla.' : 'Persona encontrada. Sus datos se completaron automáticamente; al guardar se agregará su perfil de paciente sin duplicar la persona. Podrás actualizar los datos desde Editar.',personaVinculada.idPaciente?'warning':'success');
+        mostrar(personaVinculada.idPaciente ? 'Esta persona ya está registrada como paciente. Cierra este formulario y utiliza Editar en el directorio para actualizarla.' : 'Persona encontrada',personaVinculada.idPaciente?'warning':'success');
       } else { mostrar('No existe una persona con esta cédula. Completa los datos para registrarla.'); }
       botonGuardar().disabled=estaBloqueado();
     } catch(error) {
@@ -160,10 +160,10 @@ function mostrarAcceso(registrar) {
   <section class="auth-panel"><div class="auth-card ${registrar ? '' : 'narrow'}"><div class="eyebrow text-brand">${inicial ? 'BIENVENIDO A SGLC' : registrar ? 'TU ESPACIO DE SALUD' : 'BIENVENIDO'}</div><h2>${inicial ? 'Configura tu laboratorio' : registrar ? 'Crea tu cuenta' : 'Ingresa a SGLC'}</h2><p class="auth-intro">${inicial ? 'Registra la primera cuenta para comenzar a trabajar.' : registrar ? 'Regístrate como paciente y mantén tus datos actualizados.' : 'Accede con tus credenciales para continuar.'}</p>
   ${inicial ? '<div class="notice"><strong>Primera cuenta · Administrador</strong><br>Esta cuenta tendrá los permisos iniciales de administración del laboratorio.</div>' : ''}
   <form id="auth-form"><div class="form-grid">${registrar ? camposPersona() : ''}
-  <label class="field full">Nombre de usuario *<input name="nombreUsuario" required minlength="3" maxlength="50" autocomplete="username" placeholder="${registrar ? 'Elige tu nombre de usuario' : 'Tu usuario'}">${registrar ? '<small class="field-hint">Entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo. Sin espacios.</small>' : ''}</label>
-  ${registrar ? campoContrasena('contrasena','Contraseña *') + campoContrasena('confirmarContrasena','Confirmar contraseña *') : `<label class="field full">Contraseña *<span class="password-wrap"><input name="contrasena" type="password" required autocomplete="current-password" placeholder="Tu contraseña">${botonOjo()}</span></label>`}
+  <label class="field full">${etiquetaCampo('Nombre de usuario',true)}<input name="nombreUsuario" required minlength="3" maxlength="50" autocomplete="username" placeholder="${registrar ? 'Elige tu nombre de usuario' : 'Tu usuario'}">${registrar ? '<small class="field-hint">Entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo. Sin espacios.</small>' : ''}</label>
+  ${registrar ? campoContrasena('contrasena','Contraseña *') + campoContrasena('confirmarContrasena','Confirmar contraseña *') : `<label class="field full">${etiquetaCampo('Contraseña',true)}<span class="password-wrap"><input name="contrasena" type="password" required autocomplete="current-password" placeholder="Tu contraseña">${botonOjo()}</span></label>`}
   ${registrar ? politicaContrasena() : ''}
-  </div>${!registrar ? '<a class="forgot-password" href="#/recuperar">Olvidé mi contraseña</a>' : ''}${registrar ? '<p class="text-xs muted mt-3">Las contraseñas deben coincidir exactamente, incluidos los espacios. Los campos con * son obligatorios.</p>' : ''}<div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6" type="submit">${inicial ? 'Crear cuenta de administrador' : registrar ? 'Crear mi cuenta' : 'Iniciar sesión'} ${icono('Arrow')}</button></form>
+  </div>${!registrar ? '<a class="forgot-password" href="#/recuperar">Olvidé mi contraseña</a>' : ''}${registrar ? '<p class="text-xs muted mt-3">Las contraseñas deben coincidir exactamente, incluidos los espacios. Los campos con <span class="required-mark" aria-hidden="true">*</span> son obligatorios.</p>' : ''}<div class="error-message" role="alert" hidden></div><button class="btn btn-primary w-full mt-6" type="submit">${inicial ? 'Crear cuenta de administrador' : registrar ? 'Crear mi cuenta' : 'Iniciar sesión'} ${icono('Arrow')}</button></form>
   ${inicial ? '' : `<p class="auth-switch">${registrar ? '¿Ya tienes una cuenta? <a href="#/login">Inicia sesión</a>' : '¿Eres paciente y aún no tienes cuenta? <a href="#/registro">Regístrate</a>'}</p>`}</div></section></main>`;
   const formulario = seleccionar('#auth-form'); configurarVisibilidadContrasena(formulario); configurarValidacion(formulario,registrar);
   formulario.addEventListener('submit', async evento => {
@@ -184,7 +184,7 @@ function mostrarPanel() {
   <form class="filters" id="search-form" role="search"><label class="sr-only" for="patient-search">Buscar pacientes</label><input class="search-input" type="search" id="patient-search" name="q" placeholder="Buscar por nombre, apellido o documento" maxlength="100"><label class="sr-only" for="filter-state">Estado</label><select id="filter-state"><option value="todos">Todos los estados</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select><button class="btn btn-secondary" type="submit">Buscar</button></form>
   <div id="list-error" class="error-message mx-6" role="alert" hidden></div><div class="table-scroll"><table><thead><tr><th>Paciente</th><th>Documento</th><th>Contacto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="patient-rows"></tbody></table></div><div id="empty" class="empty" hidden></div>
   <footer class="table-footer"><span id="result-range"></span><div class="pagination"><button class="btn btn-secondary" id="previous" aria-label="Página anterior">←</button><span id="page-label"></span><button class="btn btn-secondary" id="next" aria-label="Página siguiente">→</button></div></footer></section></main>
-  <dialog id="patient-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button class="btn btn-link" id="close-dialog" aria-label="Cerrar">${icono('Close')}</button></div><div class="dialog-body"><p class="detail-note">Los campos con * son obligatorios. Los datos de identificación se comparten con los demás perfiles de esta persona.</p><form id="patient-form"><div class="form-grid">${camposPersona()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button type="button" class="btn btn-secondary" id="cancel-dialog">Cerrar</button><button type="submit" class="btn btn-primary" id="save-patient">Guardar paciente</button></div></form></div></dialog>
+  <dialog id="patient-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button class="btn btn-link" id="close-dialog" aria-label="Cerrar">${icono('Close')}</button></div><div class="dialog-body"><p class="detail-note">Los campos con <span class="required-mark" aria-hidden="true">*</span> son obligatorios. Los datos de identificación se comparten con los demás perfiles de esta persona.</p><form id="patient-form"><div class="form-grid">${camposPersona()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button type="button" class="btn btn-secondary" id="cancel-dialog">Cerrar</button><button type="submit" class="btn btn-primary" id="save-patient">Guardar paciente</button></div></form></div></dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-header"><h2 id="confirm-title">Cambiar estado del paciente</h2></div><div class="dialog-body"><p id="confirm-message" class="text-sm leading-6"></p><div id="confirm-error" class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-secondary" id="cancel-state">Cancelar</button><button class="btn btn-primary" id="confirm-state">Confirmar cambio</button></div></div></dialog>`);
   seleccionar('#display-name').textContent = `${estadoAplicacion.usuario.nombres} ${estadoAplicacion.usuario.apellidos}`;
   if(!estadoAplicacion.foto)seleccionar('#initials').textContent = (estadoAplicacion.usuario.nombres[0] + estadoAplicacion.usuario.apellidos[0]).toUpperCase();
