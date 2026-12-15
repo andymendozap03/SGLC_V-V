@@ -341,12 +341,12 @@
  .auth-story .brand img.lab-logo{width:58px;height:58px}
  .sidebar nav{gap:8px}
  .nav-group{margin-top:12px}
- .nav-group summary{display:flex;align-items:center;gap:10px;padding:14px 12px;background:#194653;border:1px solid #ffffff0e;border-left:3px solid transparent;border-radius:4px;letter-spacing:.5px;text-transform:none;font-size:14px;color:#f3f9fa;font-weight:700;min-height:49px}
- .nav-group[open] summary{border-left-color:#35c5bc;background:#1d4e5c}
+ .nav-group summary{display:flex;align-items:center;gap:10px;padding:14px 12px;background:#194653;border:1px solid #ffffff0e;border-radius:4px;letter-spacing:.5px;text-transform:none;font-size:14px;color:#f3f9fa;font-weight:700;min-height:49px}
+ .nav-group[open] summary{background:#1d4e5c}
  .nav-group summary>strong{font-weight:700;flex:1}
  .nav-group summary>.icono{width:21px;height:21px;color:#8cdad5}
  .nav-group summary>span{display:flex}
- .nav-group summary:focus-visible{outline:2px solid #68c5c6;outline-offset:2px}
+ .nav-group summary:focus-visible{outline:1px solid #ffffff60;outline-offset:2px}
  .nav-group>div{padding-top:7px;gap:3px}
  .nav-group>div .nav-item{font-size:13px;padding-left:18px;font-weight:400}
  .nav-group>div .nav-item>.icono{width:18px;height:18px}
@@ -411,3 +411,5 @@
  @media(max-width:900px){.dashboard-columns{grid-template-columns:1fr}.dashboard-account{max-width:none}}
  @media(max-width:700px){.dashboard-date{display:none}.dashboard-metrics{grid-template-columns:1fr 1fr;gap:12px}.dashboard-metric{padding:17px}.dashboard-metric>strong{font-size:29px}.sidebar>.brand{min-height:62px;padding:2px 8px 16px}.brand-name{font-size:20px}.auth-story .brand-name{font-size:22px}.exam-editor [data-pane]{padding:18px;min-height:290px}.editor-toolbar{align-items:start}.editor-toolbar>span{max-width:140px}.editor-toolbar>.btn{font-size:12px;padding:9px}.inline-category{flex-wrap:wrap}.inline-category>.field{min-width:100%}.exam-dialog .form-footer{padding:14px 18px}.parameter-scroll{max-height:42dvh}.profile-option{padding:18px 14px}.profile-option small{font-size:11px}.sidebar .brand img.lab-logo{width:42px;height:42px}}
 }
+
+@layer components { .brand-copy{display:flex;flex-direction:column;gap:6px;min-width:0}.brand-ruc{display:block;color:#adc6ce;font-size:10px;font-weight:400;letter-spacing:0;line-height:1.4;overflow-wrap:anywhere}.brand-ruc:empty{display:none} }
