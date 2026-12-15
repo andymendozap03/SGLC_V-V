@@ -24,7 +24,7 @@ export function crearMarco(estado, pagina, contenido) {
   const enlaces={inicio:['Inicio','Home'],pacientes:['Pacientes','Users'],medicos:['Médicos','Stethoscope'],examenes:['Exámenes y precios','Flask'],usuarios:['Usuarios','Settings'],roles:['Roles y permisos','ShieldCheck'],laboratorio:['Laboratorio','Hospital'],perfil:['Mi perfil','Profile']};
   const enlace=clave=>`<a class="nav-item ${pagina===clave?'active':''}" ${pagina===clave?'aria-current="page"':''} href="#/${clave}">${icono(enlaces[clave][1])}<span>${enlaces[clave][0]}</span></a>`;
   const gruposMenu=[['Gestión',['pacientes','medicos']],['Exámenes',['examenes']],['Configuración',['usuarios','roles','laboratorio']]];
-  const grupoAbierto=gruposMenu.find(([,claves])=>claves.includes(pagina)&&claves.some(permitido))?.[0]??gruposMenu.find(([,claves])=>claves.some(permitido))?.[0];
+  const grupoAbierto=gruposMenu.find(([,claves])=>claves.includes(pagina)&&claves.some(permitido))?.[0];
   const grupo=(nombre,claves,simbolo)=>{
     const visibles=claves.filter(permitido);return visibles.length?`<details class="nav-group" name="navegacion-principal" ${nombre===grupoAbierto?'open':''}><summary>${icono(simbolo)}<strong>${nombre}</strong><span>${icono('Chevron')}</span></summary><div>${visibles.map(enlace).join('')}</div></details>`:'';
   };
