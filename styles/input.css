@@ -14,7 +14,7 @@
   [hidden] { display:none!important; }
 }
 @layer components {
-  .required-mark { color:#b42318;font-weight:700; }
+  .required-mark { color:#0c303a;font-weight:700; }
   .loading-screen { min-height:100vh; display:grid; place-content:center; justify-items:center; gap:16px; }
   .loader { width:32px;height:32px;border:3px solid #d7e9e4;border-top-color:#008c95;border-radius:50%;animation:spin 1s linear infinite; }
   .brand { display:flex;align-items:center;gap:11px;font-size:25px;font-weight:750;letter-spacing:-.9px; }
