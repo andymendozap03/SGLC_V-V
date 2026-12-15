@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
-from .negocio.seguridad import validar_secreto, puede, revocar_sesion, generar_hash, comparar_hash, origen_permitido
+from .negocio.seguridad import validar_secreto, puede, generar_hash, comparar_hash, origen_permitido
 from .negocio.perfiles import aplicar_perfil
 from .presentacion.rutas_perfiles import registrar_perfiles
 from .negocio.servicios import Servicios
@@ -23,7 +23,7 @@ from .datos.correo import CorreoSMTP
 from .datos.imagenes import AlmacenImagenes
 from .presentacion.rutas_base import registrar_rutas_base
 from .presentacion.rutas_gestion import registrar_gestion
-from .negocio.validacion import ErrorValidacion, validar_acceso, validar_registro, validar_documento
+from .negocio.validacion import ErrorValidacion, validar_acceso, validar_registro
 
 
 class ErrorHTTP(Exception):
@@ -97,9 +97,11 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
 
     @asynccontextmanager
     async def ciclo_vida(_aplicacion):
-        yield
-        if cerrar_conexiones:
-            await run_in_threadpool(conexiones.cerrar)
+        try:
+            yield
+        finally:
+            if cerrar_conexiones:
+                await run_in_threadpool(conexiones.cerrar)
 
     aplicacion = FastAPI(lifespan=ciclo_vida, docs_url=None, redoc_url=None, openapi_url=None)
     aplicacion.state.servicios = servicios

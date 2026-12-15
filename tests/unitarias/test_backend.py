@@ -1,4 +1,4 @@
-"""Los mismos 60 escenarios y códigos de la versión Node, con unittest."""
+"""Pruebas unitarias de las reglas y servicios del SGLC con unittest."""
 import json
 import os
 from pathlib import Path

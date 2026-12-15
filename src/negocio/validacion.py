@@ -4,7 +4,7 @@ import unicodedata
 from datetime import date
 
 
-from ..errores import ErrorValidacion, rechazar
+from ..errores import ErrorValidacion as ErrorValidacion, rechazar
 
 
 def error_cedula(valor):
