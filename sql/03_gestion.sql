@@ -1,6 +1,6 @@
 -- Ampliación repetible: no crea tablas ni modifica registros clínicos existentes.
 BEGIN;
-DO $$
+CREATE OR REPLACE PROCEDURE public.sp_inicializar_gestion() LANGUAGE plpgsql AS $$
 DECLARE v_mod integer; v_codigo text; v_nombre text;
 BEGIN
  FOR v_codigo,v_nombre IN SELECT * FROM (VALUES ('medicos','Médicos'),('examenes','Exámenes'),('usuarios','Usuarios'),('roles','Roles y permisos'),('laboratorio','Laboratorio')) s LOOP
@@ -12,6 +12,7 @@ BEGIN
   END IF;
  END LOOP;
 END $$;
+CALL public.sp_inicializar_gestion();
 
 CREATE OR REPLACE FUNCTION public.fn_autorizado(p_usuario integer,p_modulo text,p_accion text) RETURNS boolean LANGUAGE sql STABLE AS $$
  SELECT EXISTS(SELECT 1 FROM public."Usuario" u JOIN public."Persona" pe USING("idPersona") JOIN public."UsuarioRol" ur USING("idUsuario") JOIN public."Rol" r USING("idRol") JOIN public."RolPermiso" rp USING("idRol") JOIN public."Permiso" p USING("idPermiso") JOIN public."Modulo" m USING("idModulo") JOIN public."Accion" a USING("idAccion") WHERE u."idUsuario"=p_usuario AND u.activo AND pe.activo AND r.activo AND p.activo AND m.activo AND m.codigo=p_modulo AND a.codigo=p_accion AND p.alcance='todos');
@@ -60,27 +61,27 @@ BEGIN
  RETURN (SELECT (to_jsonb(p)-'activo'-'creadoEn')||jsonb_build_object('idMedico',(SELECT "idMedico" FROM public."Medico" WHERE "idPersona"=p."idPersona"),'idUsuario',(SELECT "idUsuario" FROM public."Usuario" WHERE "idPersona"=p."idPersona")) FROM public."Persona" p WHERE "tipoDocumento"=p_tipo AND "numeroDocumento"=p_numero);
 END $$;
 
-CREATE OR REPLACE FUNCTION public.fn_guardar_persona(p_datos jsonb,p_persona integer DEFAULT NULL) RETURNS integer LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_guardar_persona(p_datos jsonb,p_persona integer,INOUT p_resultado integer) LANGUAGE plpgsql AS $$
 DECLARE v_id integer;
 BEGIN
  CALL public.sp_validar_persona(p_datos);
  IF p_persona IS NULL THEN
   SELECT "idPersona" INTO v_id FROM public."Persona" WHERE "tipoDocumento"=p_datos->>'tipoDocumento' AND "numeroDocumento"=p_datos->>'numeroDocumento' FOR UPDATE;
-  IF v_id IS NOT NULL THEN RETURN v_id; END IF;
+  IF v_id IS NOT NULL THEN p_resultado=v_id; RETURN; END IF;
   INSERT INTO public."Persona"("tipoDocumento","numeroDocumento",nombres,apellidos,"fechaNacimiento",sexo,direccion,telefono,correo,"creadoEn",activo) VALUES(p_datos->>'tipoDocumento',p_datos->>'numeroDocumento',p_datos->>'nombres',p_datos->>'apellidos',(p_datos->>'fechaNacimiento')::date,p_datos->>'sexo',p_datos->>'direccion',p_datos->>'telefono',p_datos->>'correo',localtimestamp,true) RETURNING "idPersona" INTO v_id;
  ELSE
   UPDATE public."Persona" SET "tipoDocumento"=p_datos->>'tipoDocumento',"numeroDocumento"=p_datos->>'numeroDocumento',nombres=p_datos->>'nombres',apellidos=p_datos->>'apellidos',"fechaNacimiento"=(p_datos->>'fechaNacimiento')::date,sexo=p_datos->>'sexo',direccion=p_datos->>'direccion',telefono=p_datos->>'telefono',correo=p_datos->>'correo' WHERE "idPersona"=p_persona RETURNING "idPersona" INTO v_id;
  END IF;
- RETURN v_id;
+ p_resultado=v_id; RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.fn_gestion_guardar(p_usuario integer,p_modulo text,p_id integer,p_datos jsonb,p_hash text DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_gestion_guardar(p_usuario integer,p_modulo text,p_id integer,p_datos jsonb,p_hash text,INOUT p_resultado jsonb) LANGUAGE plpgsql AS $$
 DECLARE v_id integer; v_persona integer; v_item jsonb; v_nombre text; v_codigo text; v_rol integer; v_param integer;
 BEGIN
  PERFORM public.fn_exigir(p_usuario,p_modulo,CASE WHEN p_id IS NULL THEN 'crear' ELSE 'editar' END);
  IF p_modulo='medicos' THEN
   IF p_id IS NOT NULL THEN SELECT "idPersona" INTO STRICT v_persona FROM public."Medico" WHERE "idMedico"=p_id FOR UPDATE; END IF;
-  v_persona=public.fn_guardar_persona(p_datos,v_persona);
+  CALL public.sp_guardar_persona(p_datos,v_persona,v_persona);
   IF p_id IS NULL THEN INSERT INTO public."Medico"("idPersona",comision,activo) VALUES(v_persona,(p_datos->>'comision')::numeric,true) RETURNING "idMedico" INTO v_id;
   ELSE UPDATE public."Medico" SET comision=(p_datos->>'comision')::numeric WHERE "idMedico"=p_id RETURNING "idMedico" INTO v_id; END IF;
   DELETE FROM public."MedicoEspecialidad" WHERE "idMedico"=v_id;
@@ -102,7 +103,7 @@ BEGIN
  ELSIF p_modulo='usuarios' THEN
   PERFORM pg_advisory_xact_lock(7319202602::bigint);
   IF p_id IS NOT NULL THEN SELECT "idPersona" INTO STRICT v_persona FROM public."Usuario" WHERE "idUsuario"=p_id FOR UPDATE; END IF;
-  v_persona=public.fn_guardar_persona(p_datos,v_persona);
+  CALL public.sp_guardar_persona(p_datos,v_persona,v_persona);
   IF p_id IS NULL THEN
    IF p_hash IS NULL THEN RAISE EXCEPTION 'Falta contraseña' USING ERRCODE='22023'; END IF;
    INSERT INTO public."Usuario"("idPersona","nombreUsuario","contrasenaHash",activo,"creadoEn") VALUES(v_persona,p_datos->>'nombreUsuario',p_hash,true,localtimestamp) RETURNING "idUsuario" INTO v_id;
@@ -126,10 +127,10 @@ BEGIN
  ELSE RAISE EXCEPTION 'Módulo inválido' USING ERRCODE='22023'; END IF;
  IF v_id IS NULL THEN RAISE NO_DATA_FOUND; END IF;
  INSERT INTO public."Auditoria"("idUsuario",fecha,accion,entidad,"idRegistro","camposModificados") VALUES(p_usuario,localtimestamp,CASE WHEN p_id IS NULL THEN 'crear' ELSE 'editar' END,p_modulo,v_id::text,'Datos y relaciones del módulo');
- RETURN jsonb_build_object('id',v_id);
+ p_resultado=jsonb_build_object('id',v_id); RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.fn_gestion_estado(p_usuario integer,p_modulo text,p_id integer,p_activo boolean) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_gestion_estado(p_usuario integer,p_modulo text,p_id integer,p_activo boolean,INOUT p_resultado jsonb) LANGUAGE plpgsql AS $$
 BEGIN
  PERFORM public.fn_exigir(p_usuario,p_modulo,'activar');
  IF p_modulo='medicos' THEN UPDATE public."Medico" SET activo=p_activo WHERE "idMedico"=p_id;
@@ -143,34 +144,34 @@ BEGIN
  ELSE RAISE EXCEPTION 'Módulo inválido' USING ERRCODE='22023'; END IF;
  IF NOT FOUND THEN RAISE NO_DATA_FOUND; END IF;
  INSERT INTO public."Auditoria"("idUsuario",fecha,accion,entidad,"idRegistro","camposModificados") VALUES(p_usuario,localtimestamp,'estado',p_modulo,p_id::text,'Estado activo');
- RETURN jsonb_build_object('message','Estado actualizado.');
+ p_resultado=jsonb_build_object('message','Estado actualizado.'); RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.fn_catalogo_agregar(p_usuario integer,p_modulo text,p_nombre text) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_catalogo_agregar(p_usuario integer,p_modulo text,p_nombre text,INOUT p_resultado jsonb) LANGUAGE plpgsql AS $$
 DECLARE v_id integer;
 BEGIN
  PERFORM public.fn_exigir(p_usuario,p_modulo,'crear');
  IF p_modulo='medicos' THEN INSERT INTO public."Especialidad"(nombre) VALUES(p_nombre) RETURNING "idEspecialidad" INTO v_id;
  ELSIF p_modulo='examenes' THEN INSERT INTO public."CategoriaExamen"(nombre,activo) VALUES(p_nombre,true) RETURNING "idCategoriaExamen" INTO v_id;
  ELSE RAISE EXCEPTION 'Módulo inválido' USING ERRCODE='22023'; END IF;
- RETURN jsonb_build_object('id',v_id);
+ p_resultado=jsonb_build_object('id',v_id); RETURN;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.fn_perfil(p_usuario integer) RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT to_jsonb(pe)-'creadoEn'-'activo' FROM public."Persona" pe JOIN public."Usuario" u USING("idPersona") WHERE u."idUsuario"=p_usuario AND u.activo AND pe.activo;
 $$;
-CREATE OR REPLACE FUNCTION public.fn_perfil_guardar(p_usuario integer,p_datos jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_perfil_guardar(p_usuario integer,p_datos jsonb,INOUT p_resultado jsonb) LANGUAGE plpgsql AS $$
 DECLARE v_persona integer; v_datos jsonb;
 BEGIN
  SELECT p."idPersona",to_jsonb(p) INTO STRICT v_persona,v_datos FROM public."Usuario" u JOIN public."Persona" p USING("idPersona") WHERE u."idUsuario"=p_usuario AND u.activo FOR UPDATE OF p;
  -- La identificación se conserva para evitar cambios de identidad desde el autoservicio.
  v_datos=v_datos||p_datos||jsonb_build_object('tipoDocumento',v_datos->>'tipoDocumento','numeroDocumento',v_datos->>'numeroDocumento');
- PERFORM public.fn_guardar_persona(v_datos,v_persona);
+ CALL public.sp_guardar_persona(v_datos,v_persona,v_persona);
  INSERT INTO public."Auditoria"("idUsuario",fecha,accion,entidad,"idRegistro","camposModificados") VALUES(p_usuario,localtimestamp,'editar','Persona',v_persona::text,'Perfil personal');
- RETURN jsonb_build_object('message','Datos personales actualizados.');
+ p_resultado=jsonb_build_object('message','Datos personales actualizados.'); RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.fn_laboratorio_guardar(p_usuario integer,p_datos jsonb) RETURNS jsonb LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_laboratorio_guardar(p_usuario integer,p_datos jsonb,INOUT p_resultado jsonb) LANGUAGE plpgsql AS $$
 DECLARE v_id integer;
 BEGIN
  PERFORM public.fn_exigir(p_usuario,'laboratorio','editar');
@@ -179,36 +180,59 @@ BEGIN
  IF v_id IS NULL THEN INSERT INTO public."Laboratorio"(nombre,ruc,direccion,telefono,correo,"zonaHoraria") VALUES(p_datos->>'nombre',p_datos->>'ruc',p_datos->>'direccion',p_datos->>'telefono',p_datos->>'correo',p_datos->>'zonaHoraria') RETURNING "idLaboratorio" INTO v_id;
  ELSE UPDATE public."Laboratorio" SET nombre=p_datos->>'nombre',ruc=p_datos->>'ruc',direccion=p_datos->>'direccion',telefono=p_datos->>'telefono',correo=p_datos->>'correo',"zonaHoraria"=p_datos->>'zonaHoraria' WHERE "idLaboratorio"=v_id; END IF;
  INSERT INTO public."Auditoria"("idUsuario",fecha,accion,entidad,"idRegistro","camposModificados") VALUES(p_usuario,localtimestamp,'editar','Laboratorio',v_id::text,'Identidad y contacto');
- RETURN jsonb_build_object('idLaboratorio',v_id);
+ p_resultado=jsonb_build_object('idLaboratorio',v_id); RETURN;
 END $$;
 
-CREATE OR REPLACE FUNCTION public.fn_recuperacion_crear(p_usuario integer,p_hash text) RETURNS boolean LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_recuperacion_crear(p_usuario integer,p_hash text,INOUT p_resultado boolean) LANGUAGE plpgsql AS $$
 BEGIN
  PERFORM 1 FROM public."Usuario" WHERE "idUsuario"=p_usuario AND activo FOR UPDATE;
- IF NOT FOUND THEN RETURN false; END IF;
+ IF NOT FOUND THEN p_resultado=false; RETURN; END IF;
  UPDATE public."RecuperacionContrasena" SET "usadoEn"=localtimestamp WHERE "idUsuario"=p_usuario AND "usadoEn" IS NULL;
  INSERT INTO public."RecuperacionContrasena"("idUsuario","tokenHash","creadoEn","expiraEn") VALUES(p_usuario,p_hash,localtimestamp,localtimestamp+interval '10 minutes');
- RETURN true;
+ p_resultado=true; RETURN;
 END $$;
-CREATE OR REPLACE FUNCTION public.fn_recuperacion_cambiar(p_usuario integer,p_token text,p_hash text) RETURNS boolean LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_recuperacion_cambiar(p_usuario integer,p_token text,p_hash text,INOUT p_resultado boolean) LANGUAGE plpgsql AS $$
 DECLARE v_id integer;
 BEGIN
  PERFORM 1 FROM public."Usuario" u JOIN public."Persona" p USING("idPersona") WHERE u."idUsuario"=p_usuario AND u.activo AND p.activo FOR UPDATE OF u;
- IF NOT FOUND THEN RETURN false; END IF;
+ IF NOT FOUND THEN p_resultado=false; RETURN; END IF;
  UPDATE public."RecuperacionContrasena" SET "usadoEn"=localtimestamp WHERE "idUsuario"=p_usuario AND "tokenHash"=p_token AND "usadoEn" IS NULL AND "expiraEn">localtimestamp RETURNING "idRecuperacionContrasena" INTO v_id;
- IF v_id IS NULL THEN RETURN false; END IF;
+ IF v_id IS NULL THEN p_resultado=false; RETURN; END IF;
  UPDATE public."Usuario" SET "contrasenaHash"=p_hash WHERE "idUsuario"=p_usuario;
  UPDATE public."RecuperacionContrasena" SET "usadoEn"=localtimestamp WHERE "idUsuario"=p_usuario AND "usadoEn" IS NULL;
  INSERT INTO public."Auditoria"("idUsuario",fecha,accion,entidad,"idRegistro","camposModificados") VALUES(p_usuario,localtimestamp,'editar','Usuario',p_usuario::text,'Contraseña recuperada');
- RETURN true;
+ p_resultado=true; RETURN;
 END $$;
-CREATE OR REPLACE FUNCTION public.fn_cuenta_cambiar_clave(p_usuario integer,p_anterior text,p_nuevo text) RETURNS boolean LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_cuenta_cambiar_clave(p_usuario integer,p_anterior text,p_nuevo text,INOUT p_resultado boolean) LANGUAGE plpgsql AS $$
 BEGIN
  UPDATE public."Usuario" SET "contrasenaHash"=p_nuevo WHERE "idUsuario"=p_usuario AND "contrasenaHash"=p_anterior AND activo;
- IF NOT FOUND THEN RETURN false; END IF;
+ IF NOT FOUND THEN p_resultado=false; RETURN; END IF;
  UPDATE public."RecuperacionContrasena" SET "usadoEn"=localtimestamp WHERE "idUsuario"=p_usuario AND "usadoEn" IS NULL;
  INSERT INTO public."Auditoria"("idUsuario",fecha,accion,entidad,"idRegistro","camposModificados") VALUES(p_usuario,localtimestamp,'editar','Usuario',p_usuario::text,'Contraseña actualizada');
- RETURN true;
+ p_resultado=true; RETURN;
 END $$;
+
+CREATE OR REPLACE FUNCTION public.fn_laboratorio() RETURNS jsonb LANGUAGE sql STABLE AS $$
+ SELECT to_jsonb(l) FROM public."Laboratorio" l ORDER BY "idLaboratorio" LIMIT 1;
+$$;
+CREATE OR REPLACE FUNCTION public.fn_cuenta_por_correo(p_correo text)
+RETURNS TABLE("idUsuario" integer,correo varchar) LANGUAGE sql STABLE AS $$
+ SELECT u."idUsuario",p.correo FROM public."Usuario" u JOIN public."Persona" p USING("idPersona")
+ WHERE lower(p.correo)=lower(p_correo) AND u.activo AND p.activo LIMIT 2;
+$$;
+CREATE OR REPLACE FUNCTION public.fn_cuenta_credencial(p_usuario integer) RETURNS text LANGUAGE sql STABLE AS $$
+ SELECT "contrasenaHash" FROM public."Usuario" WHERE "idUsuario"=p_usuario AND activo;
+$$;
+
+-- Sustitución de las funciones anteriores de escritura. No elimina tablas ni datos.
+DROP FUNCTION IF EXISTS public.fn_guardar_persona(jsonb,integer);
+DROP FUNCTION IF EXISTS public.fn_gestion_guardar(integer,text,integer,jsonb,text);
+DROP FUNCTION IF EXISTS public.fn_gestion_estado(integer,text,integer,boolean);
+DROP FUNCTION IF EXISTS public.fn_catalogo_agregar(integer,text,text);
+DROP FUNCTION IF EXISTS public.fn_perfil_guardar(integer,jsonb);
+DROP FUNCTION IF EXISTS public.fn_laboratorio_guardar(integer,jsonb);
+DROP FUNCTION IF EXISTS public.fn_recuperacion_crear(integer,text);
+DROP FUNCTION IF EXISTS public.fn_recuperacion_cambiar(integer,text,text);
+DROP FUNCTION IF EXISTS public.fn_cuenta_cambiar_clave(integer,text,text);
 
 COMMIT;

@@ -3,9 +3,9 @@ import hashlib
 import hmac
 import re
 import secrets
-from ..dominio.validacion import (validar_busqueda, validar_documento, validar_persona,
+from .validacion import (validar_busqueda, validar_documento, validar_persona,
     validar_identificador, validar_estado_paciente, objeto, texto, opcion, rechazar, CAMPOS_PERSONA)
-from ..dominio.validacion_gestion import validar_gestion, validar_laboratorio, contrasena_nueva
+from .validacion_gestion import validar_gestion, validar_laboratorio, contrasena_nueva
 
 
 class ServiciosGestion:

@@ -26,12 +26,12 @@ $$;
 CREATE OR REPLACE FUNCTION public.fn_obtener_paciente_propio(p_usuario integer,p_paciente integer) RETURNS jsonb LANGUAGE sql STABLE AS $$
  SELECT public.fn_obtener_paciente(p_usuario,pa."idPaciente") FROM public."Paciente" pa JOIN public."Usuario" u USING("idPersona") WHERE u."idUsuario"=p_usuario AND pa."idPaciente"=p_paciente;
 $$;
-CREATE OR REPLACE FUNCTION public.fn_guardar_paciente_propio(p_usuario integer,p_paciente integer,p_datos jsonb) RETURNS integer LANGUAGE plpgsql AS $$
+CREATE OR REPLACE PROCEDURE public.sp_guardar_paciente_propio(p_usuario integer,p_paciente integer,p_datos jsonb,INOUT p_resultado integer) LANGUAGE plpgsql AS $$
 DECLARE v_id integer;
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM public."Paciente" pa JOIN public."Usuario" u USING("idPersona") WHERE u."idUsuario"=p_usuario AND pa."idPaciente"=p_paciente) THEN RAISE EXCEPTION 'Sin permiso' USING ERRCODE='42501'; END IF;
  CALL public.sp_guardar_paciente(p_usuario,p_paciente,p_datos,v_id);
- RETURN v_id;
+ p_resultado=v_id; RETURN;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.fn_dashboard(p_usuario integer,p_perfil text,p_modulos jsonb) RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
@@ -58,4 +58,5 @@ BEGIN
  SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY a.fecha DESC),'[]') INTO v_actividad FROM (SELECT fecha,accion,entidad FROM public."Auditoria" WHERE "idUsuario"=p_usuario ORDER BY fecha DESC,"idAuditoria" DESC LIMIT 6) a;
  RETURN jsonb_build_object('cifras',v_cifras,'actividad',v_actividad);
 END $$;
+DROP FUNCTION IF EXISTS public.fn_guardar_paciente_propio(integer,integer,jsonb);
 COMMIT;

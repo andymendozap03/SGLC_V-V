@@ -4,14 +4,7 @@ import unicodedata
 from datetime import date
 
 
-class ErrorValidacion(ValueError):
-    def __init__(self, errores):
-        self.errores = errores
-        super().__init__('Revisa los datos del formulario.')
-
-
-def rechazar(campo, mensaje):
-    raise ErrorValidacion([{'field': campo, 'message': mensaje}])
+from ..errores import ErrorValidacion, rechazar
 
 
 def error_cedula(valor):
@@ -95,7 +88,7 @@ def validar_persona(entrada):
     except ValueError:
         rechazar('fechaNacimiento', 'La fecha de nacimiento debe ser válida y no futura')
     datos['fechaNacimiento'] = nacimiento
-    datos['sexo'] = opcion(entrada, 'sexo', ('femenino', 'masculino', 'intersexual', 'no_informado'))
+    datos['sexo'] = opcion(entrada, 'sexo', ('femenino', 'masculino'))
     datos['direccion'] = texto(entrada, 'direccion', 250, 0, True)
     datos['telefono'] = texto(entrada, 'telefono', 25, 0, True)
     if datos['telefono'] and not re.fullmatch(r'[+0-9\s()-]{5,25}', datos['telefono']):

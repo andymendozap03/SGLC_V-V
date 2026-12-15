@@ -1,7 +1,7 @@
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse
-from ..dominio.validacion import objeto, opcion
-from ..dominio.seguridad import revocar_sesion
+from ..negocio.validacion import objeto, opcion
+from ..negocio.seguridad import revocar_sesion
 import time
 
 

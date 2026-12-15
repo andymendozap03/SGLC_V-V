@@ -1,5 +1,5 @@
 import unittest
-from src.dominio.perfiles import aplicar_perfil
+from src.negocio.perfiles import aplicar_perfil
 
 
 class PruebasPerfiles(unittest.TestCase):

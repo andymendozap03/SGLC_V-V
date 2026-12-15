@@ -6,11 +6,11 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 from PIL import Image
-from src.dominio.validacion import ErrorValidacion
-from src.dominio.validacion_gestion import decimal_cuatro, validar_gestion, validar_laboratorio
-from src.aplicacion.servicios_gestion import ServiciosGestion
-from src.infraestructura.imagenes import AlmacenImagenes
-from src.infraestructura.correo import CorreoSMTP
+from src.negocio.validacion import ErrorValidacion
+from src.negocio.validacion_gestion import decimal_cuatro, validar_gestion, validar_laboratorio
+from src.negocio.servicios_gestion import ServiciosGestion
+from src.datos.imagenes import AlmacenImagenes
+from src.datos.correo import CorreoSMTP
 from src.app import Limites, ErrorHTTP
 
 CLAVE='Contraseña ficticia!2026'
@@ -66,7 +66,7 @@ class PruebasGestion(unittest.TestCase):
 
     def test_codigo_seis_digitos_con_ceros_iniciales(self):
         self.repositorio.cuenta_correo.return_value={'idUsuario':3,'correo':'ana@example.test'}
-        with patch('src.aplicacion.servicios_gestion.secrets.randbelow',return_value=12):self.servicio.solicitar_codigo('ana@example.test')
+        with patch('src.negocio.servicios_gestion.secrets.randbelow',return_value=12):self.servicio.solicitar_codigo('ana@example.test')
         self.correo.enviar_codigo.assert_called_once_with('ana@example.test','000012')
         self.assertEqual(self.repositorio.crear_recuperacion.call_args.args,(3,self.servicio.huella_codigo(3,'000012')))
 

@@ -3,8 +3,8 @@ import hashlib
 import logging
 from fastapi import APIRouter, Depends, Request, BackgroundTasks
 from fastapi.responses import FileResponse
-from ..dominio.validacion import objeto, texto, validar_identificador
-from ..dominio.validacion_gestion import MODULOS
+from ..negocio.validacion import objeto, texto, validar_identificador
+from ..negocio.validacion_gestion import MODULOS
 
 
 def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limitar_intentos, invalidar_sesiones, error_http):

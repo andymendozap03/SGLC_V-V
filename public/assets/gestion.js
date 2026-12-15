@@ -21,7 +21,7 @@ export async function mostrarGestion(modulo, h) {
   function fila(item) {
     let celdas;
     if(modulo==='medicos')celdas=[`<strong>${e(item.nombres+' '+item.apellidos)}</strong><small>${e(item.correo||'Sin correo')}</small>`,e(item.numeroDocumento),e(item.especialidades.map(s=>s.nombre+(s.principal?' · Principal':'')).join(', ')||'Sin especialidad'),Number(item.comision).toFixed(4)+' %',estado(item.activo)];
-    if(modulo==='examenes')celdas=[`<strong>${e(item.nombre)}</strong><small>${e(item.codigo)}</small>`,e(item.categoria),'$ '+Number(item.precioActual).toFixed(4),String(item.parametros.filter(p=>p.activo).length),estado(item.activo)];
+    if(modulo==='examenes')celdas=[`<strong>${e(item.nombre)}</strong><small>${e(item.codigo)}</small>`,e(item.categoria),'$ '+Number(item.precioActual).toFixed(2),String(item.parametros.filter(p=>p.activo).length),estado(item.activo)];
     if(modulo==='usuarios')celdas=[`<strong>${e(item.nombreUsuario)}</strong><small>${e(item.numeroDocumento)}</small>`,e(item.nombres+' '+item.apellidos),item.esPersonal?'Personal':'Paciente',e(item.roles.map(r=>r.nombre).join(' · ')),estado(item.activo)];
     if(modulo==='roles')celdas=[`<strong>${e(item.nombre)}</strong><small>${e(item.descripcion||'')}</small>`,e(item.codigo),String(item.permisos.length),estado(item.activo)];
     const protegido=modulo==='roles'&&item.codigo==='administrador';
@@ -93,7 +93,7 @@ export async function mostrarGestion(modulo, h) {
         if(modulo==='medicos')datos.especialidades=[...form.querySelectorAll('[name=especialidad]:checked')].map(i=>({idEspecialidad:Number(i.value),principal:form.querySelector('[name=principal]:checked')?.value===i.value}));
         if(modulo==='usuarios')datos.roles=[...form.querySelectorAll('[name=rol]:checked')].map(i=>Number(i.value));
         if(modulo==='roles')datos.permisos=[...form.querySelectorAll('[name=permiso]:checked')].map(i=>Number(i.value));
-        if(modulo==='examenes')datos.parametros=editorExamen.datos();
+        if(modulo==='examenes'){datos.precioActual=editorExamen.precio();datos.parametros=editorExamen.datos();}
         const id=item?.[claves[modulo]];await api('/'+modulo+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(datos)});$('#gestion-dialog').close();aviso('Registro guardado.');cargar();
       } catch(error){errores(form,error);}finally{boton.disabled=false;}
     };

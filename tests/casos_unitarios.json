@@ -738,7 +738,7 @@
         },
         "consultas": [
           {
-            "operacion": "existeUsuario",
+            "operacion": "fn_sistema_configurado",
             "parametros": []
           }
         ],
@@ -762,7 +762,7 @@
         },
         "consultas": [
           {
-            "operacion": "existeUsuario",
+            "operacion": "fn_sistema_configurado",
             "parametros": []
           }
         ],
@@ -786,7 +786,7 @@
         },
         "consultas": [
           {
-            "operacion": "existeUsuario",
+            "operacion": "fn_sistema_configurado",
             "parametros": []
           }
         ],

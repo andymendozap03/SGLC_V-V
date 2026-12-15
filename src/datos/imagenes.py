@@ -5,7 +5,7 @@ from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 from PIL import Image, UnidentifiedImageError
-from ..dominio.validacion import rechazar
+from ..errores import rechazar
 
 
 class AlmacenImagenes:

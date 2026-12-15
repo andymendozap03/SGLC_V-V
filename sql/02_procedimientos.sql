@@ -3,6 +3,9 @@
 BEGIN;
 CREATE UNIQUE INDEX IF NOT EXISTS "uq_Usuario_nombre_normalizado" ON public."Usuario" (lower("nombreUsuario"));
 
+CREATE OR REPLACE PROCEDURE public.sp_inicializar_seguridad() LANGUAGE plpgsql AS $$
+DECLARE v_mod integer; v_admin integer; v_paciente integer;
+BEGIN
 INSERT INTO public."Rol" (codigo,nombre,descripcion,activo) VALUES
  ('administrador','Administrador','Administracion del laboratorio',true),
  ('paciente','Paciente','Consulta y edicion de sus propios datos',true),
@@ -12,10 +15,6 @@ ON CONFLICT (codigo) DO NOTHING;
 INSERT INTO public."Modulo" (codigo,nombre,activo) VALUES ('pacientes','Pacientes',true) ON CONFLICT (codigo) DO NOTHING;
 INSERT INTO public."Accion" (codigo,nombre) VALUES ('consultar','Consultar'),('crear','Crear'),('editar','Editar'),('activar','Activar o desactivar') ON CONFLICT (codigo) DO NOTHING;
 
--- Solo asigna permisos iniciales si el modulo aun no tiene permisos.
-DO $$
-DECLARE v_mod integer; v_admin integer; v_paciente integer;
-BEGIN
  SELECT "idModulo" INTO v_mod FROM public."Modulo" WHERE codigo='pacientes';
  IF NOT EXISTS(SELECT 1 FROM public."Permiso" WHERE "idModulo"=v_mod) THEN
    SELECT "idRol" INTO v_admin FROM public."Rol" WHERE codigo='administrador';
@@ -29,7 +28,13 @@ BEGIN
    INSERT INTO public."RolPermiso" ("idRol","idPermiso","asignadoEn")
    SELECT v_paciente,"idPermiso",localtimestamp FROM public."Permiso" WHERE "idModulo"=v_mod AND alcance='propios';
  END IF;
+
 END $$;
+CALL public.sp_inicializar_seguridad();
+
+CREATE OR REPLACE FUNCTION public.fn_sistema_configurado() RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT EXISTS(SELECT 1 FROM public."Usuario");
+$$;
 
 CREATE OR REPLACE FUNCTION public.fn_tiene_permiso(p_usuario integer,p_accion text,p_persona integer DEFAULT NULL)
 RETURNS boolean LANGUAGE sql STABLE SET search_path=public,pg_temp AS $$
@@ -104,7 +109,7 @@ BEGIN
  IF coalesce(length(btrim(p_datos->>'nombres')),0) NOT BETWEEN 1 AND 150 OR coalesce(length(btrim(p_datos->>'apellidos')),0) NOT BETWEEN 1 AND 150
  OR coalesce(length(btrim(p_datos->>'numeroDocumento')),0) NOT BETWEEN 1 AND 25
  OR coalesce(p_datos->>'tipoDocumento','') NOT IN ('cedula','pasaporte','otro')
- OR coalesce(p_datos->>'sexo','') NOT IN ('femenino','masculino','intersexual','no_informado')
+ OR coalesce(p_datos->>'sexo','') NOT IN ('femenino','masculino')
  OR coalesce(length(p_datos->>'direccion'),0)>250 OR coalesce(length(p_datos->>'telefono'),0)>25 OR coalesce(length(p_datos->>'correo'),0)>254 THEN
  RAISE EXCEPTION 'Datos invalidos' USING ERRCODE='22023'; END IF;
  v_fecha=(p_datos->>'fechaNacimiento')::date;

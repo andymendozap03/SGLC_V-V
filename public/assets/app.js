@@ -33,7 +33,7 @@ function camposPersona() {
   ${campo('nombres','Nombres *','text','required maxlength="150" autocomplete="given-name"')}
   ${campo('apellidos','Apellidos *','text','required maxlength="150" autocomplete="family-name"')}
   ${campo('fechaNacimiento','Fecha de nacimiento *','date','required min="1900-01-01" max="'+new Date().toISOString().slice(0,10)+'" autocomplete="bday"')}
-  <label class="field">${etiquetaCampo('Sexo',true)}<select name="sexo" required><option value="">Seleccionar</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option><option value="intersexual">Intersexual</option><option value="no_informado">No informado</option></select></label>
+  <label class="field">${etiquetaCampo('Sexo',true)}<select name="sexo" required><option value="">Seleccionar</option><option value="femenino">Femenino</option><option value="masculino">Masculino</option></select></label>
   ${campo('telefono','Teléfono','tel','maxlength="25" autocomplete="tel"')}
   ${campo('correo','Correo electrónico','email','maxlength="254" autocomplete="email"')}
   <label class="field full">Dirección<input name="direccion" maxlength="250" autocomplete="street-address"></label>`;

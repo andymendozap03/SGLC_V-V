@@ -72,6 +72,19 @@ Después, conectado a la nueva base vacía, ejecuta `sql/01_esquema_referencia.s
 
 Este comando instala `sql/02_procedimientos.sql`, `sql/03_gestion.sql` y `sql/04_perfiles.sql`; no crea la base ni las tablas y no borra registros.
 
+Las consultas de la aplicación usan funciones `fn_*`. Las altas, modificaciones y eliminaciones de relaciones usan procedimientos `sp_*` mediante `CALL`, incluidos perfiles, permisos, contraseñas y pacientes. La baja de pacientes, médicos, exámenes y cuentas conserva el registro mediante su estado activo.
+
+Para cargar el catálogo anterior de exámenes, después de instalar las rutinas:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.importar_examenes
+```
+
+También puedes ejecutar `sql/05_catalogo_examenes.sql` desde pgAdmin, conectado a `bdLaboratorio`. Contiene 10 categorías, 127 exámenes y 161 parámetros. Genera códigos `EX-` con el identificador original de cada examen, y asigna los identificadores de la base actual. Los 120 precios originalmente en cero se inicializan en 5.0000 para demostración; los siete precios originales se conservan. Las ejecuciones posteriores no duplican el catálogo ni reemplazan precios o configuración existentes. Un código en conflicto cancela toda la carga.
+
+Se conservan nombres y unidades del catálogo anterior. Como no incluía tipos de resultado ni referencias, los parámetros comienzan como texto y sin rangos; pueden configurarse desde **Exámenes y precios**. La importación no incluye personas, usuarios, solicitudes ni resultados del archivo anterior. Los precios se muestran con dos decimales, pero se conservan cuatro en la base; editar otro campo no redondea el precio guardado.
+
+
 ## Ejecutar el proyecto
 
 ```powershell
@@ -135,16 +148,15 @@ Se utiliza un **monolito por capas**, desplegado como una sola aplicación FastA
 public/                    Vistas HTML, JavaScript y recursos estáticos
 styles/                    Estilos Tailwind y componentes visuales
 src/presentacion/          Controladores HTTP de acceso, pacientes y gestión
-src/aplicacion/            Casos de uso y coordinación de operaciones
-src/dominio/               Validaciones y reglas independientes de HTTP y SQL
-src/infraestructura/       Repositorios PostgreSQL, conexiones, SMTP e imágenes
+src/negocio/               Servicios, validaciones y reglas del sistema
+src/datos/                 Repositorios PostgreSQL, conexiones, SMTP e imágenes
 src/app.py                 Composición, middleware y sesiones
 src/server.py              Inicio del servidor
 sql/                       Esquema y rutinas transaccionales
 tests/                     Pruebas separadas por tipo
 ```
 
-Las rutas delegan en servicios; los servicios validan y utilizan repositorios; las escrituras relacionadas se agrupan en funciones o procedimientos transaccionales de PostgreSQL. Los módulos de compatibilidad de `src/` conservan las importaciones de las pruebas anteriores. Esta estructura permite ampliar el sistema sin desplegar servicios separados. Las rutas se organizan siguiendo las [herramientas de modularización de FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/).
+La aplicación se organiza en tres capas: **Presentación**, **Negocio** y **Datos**. La persistencia forma parte de Datos y no constituye una cuarta capa. Las rutas de Presentación delegan en los servicios de Negocio, que validan las reglas y utilizan los repositorios de Datos. Estos consultan funciones de PostgreSQL y ejecutan procedimientos para insertar, actualizar o eliminar relaciones dentro de una transacción. Los módulos de compatibilidad de `src/` conservan las importaciones de las pruebas anteriores. Esta estructura permite ampliar el sistema sin desplegar servicios separados. Las rutas se organizan siguiendo las [herramientas de modularización de FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/).
 
 El sistema mantiene cookies HttpOnly, SameSite estricto, sesiones de dos horas, validación de origen y límites de intentos. Utiliza **una instancia y un proceso**: los límites y la revocación se guardan en memoria; reiniciar invalida las sesiones. En producción utiliza HTTPS, `APP_ENV=production` y un secreto persistente para conservar la validez de los códigos pendientes.
 
@@ -168,7 +180,7 @@ El ejecutor guarda resultados reales y tiempos en `evidencias/unitarias/resultad
 
 ## Pruebas de publicación de resultados
 
-El componente `src/resultados.py` comprueba el contenido, la autorización y la validación del resultado. Utiliza excepciones específicas y respuestas controladas. Se prueba de forma independiente de la API y de la persistencia.
+El componente `src/negocio/resultados.py` comprueba el contenido, la autorización y la validación del resultado. Utiliza excepciones específicas y respuestas controladas. Se prueba de forma independiente de la API y de la persistencia.
 
 Instala la dependencia y ejecuta los cinco escenarios con pytest:
 

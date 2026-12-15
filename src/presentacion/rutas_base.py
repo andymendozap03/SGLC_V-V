@@ -1,8 +1,8 @@
 """Controladores de acceso y pacientes."""
 from fastapi import Depends, Request
 from fastapi.responses import JSONResponse
-from ..dominio.seguridad import puede, revocar_sesion
-from ..dominio.validacion import validar_documento
+from ..negocio.seguridad import puede, revocar_sesion
+from ..negocio.validacion import validar_documento
 import time
 
 def registrar_rutas_base(aplicacion, servicios, conexiones, autenticar, exigir_permiso, emitir_sesion, sesiones_revocadas, cerrojo_sesiones, produccion, ErrorHTTP):

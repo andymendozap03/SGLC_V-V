@@ -27,7 +27,7 @@ class ConexionesSimuladas:
         if opciones.get('errorConsulta'):
             raise ErrorPersistencia(opciones['errorConsulta'])
         respuestas = {
-            'existeUsuario': [{'configured': opciones.get('configurado', False)}],
+            'fn_sistema_configurado': [{'configured': opciones.get('configurado', False)}],
             'sp_registrar_usuario': [{'p_id_usuario': 7, 'p_es_administrador': opciones.get('administrador', True)}],
             'fn_usuario_login': [{'usuario': opciones.get('usuario', {'idUsuario': 7, 'contrasenaHash': 'HASH_USUARIO'})}],
             'sp_registrar_acceso': [],

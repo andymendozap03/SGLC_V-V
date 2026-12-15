@@ -7,7 +7,7 @@ class RepositorioBase:
         self.conexiones = conexiones
 
     def configurado(self):
-        return self.conexiones.consultar('SELECT EXISTS(SELECT 1 FROM public."Usuario") AS configured')[0]['configured']
+        return self.conexiones.consultar('SELECT public.fn_sistema_configurado() AS configured')[0]['configured']
 
     def registrar(self, persona, hash_nuevo):
         return self.conexiones.consultar('CALL public.sp_registrar_usuario(%s::jsonb, %s::text, NULL::integer, NULL::boolean)', [json.dumps(persona, ensure_ascii=False), hash_nuevo])[0]
@@ -49,4 +49,4 @@ class RepositorioBase:
         return self.conexiones.consultar('SELECT public.fn_obtener_paciente_propio(%s,%s) AS paciente',[usuario,identificador])[0]['paciente']
 
     def guardar_propio(self, usuario, identificador, datos):
-        return self.conexiones.consultar('SELECT public.fn_guardar_paciente_propio(%s,%s,%s::jsonb) AS id',[usuario,identificador,json.dumps(datos,ensure_ascii=False)])[0]['id']
+        return self.conexiones.consultar('CALL public.sp_guardar_paciente_propio(%s,%s,%s::jsonb,NULL::integer)',[usuario,identificador,json.dumps(datos,ensure_ascii=False)])[0]['p_resultado']

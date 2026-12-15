@@ -6,7 +6,7 @@ from pathlib import Path
 
 def preparar(raiz):
     raiz = Path(raiz)
-    componente = (raiz / 'src/resultados.py').read_text(encoding='utf-8')
+    componente = (raiz / 'src/negocio/resultados.py').read_text(encoding='utf-8')
     referencia = (raiz / 'tests/excepciones/version_inicial.py').read_text(encoding='utf-8')
     pruebas = (raiz / 'tests/excepciones/test_publicacion.py').read_text(encoding='utf-8')
     pruebas = pruebas.replace('from src.resultados import', 'from publicacion_sglc import')

@@ -14,13 +14,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from .seguridad import validar_secreto, puede, revocar_sesion, generar_hash, comparar_hash, origen_permitido
-from .dominio.perfiles import aplicar_perfil
+from .negocio.perfiles import aplicar_perfil
 from .presentacion.rutas_perfiles import registrar_perfiles
-from .aplicacion.servicios import Servicios
-from .aplicacion.servicios_gestion import ServiciosGestion
-from .infraestructura.repositorio_gestion import RepositorioGestion
-from .infraestructura.correo import CorreoSMTP
-from .infraestructura.imagenes import AlmacenImagenes
+from .negocio.servicios import Servicios
+from .negocio.servicios_gestion import ServiciosGestion
+from .datos.repositorio_gestion import RepositorioGestion
+from .datos.correo import CorreoSMTP
+from .datos.imagenes import AlmacenImagenes
 from .presentacion.rutas_base import registrar_rutas_base
 from .presentacion.rutas_gestion import registrar_gestion
 from .validacion import ErrorValidacion, validar_acceso, validar_registro, validar_documento

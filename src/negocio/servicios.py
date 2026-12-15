@@ -1,7 +1,7 @@
 """Casos de uso de acceso y pacientes; sin dependencia de HTTP ni SQL."""
-from ..dominio.validacion import (validar_registro, validar_acceso, validar_identificador,
+from .validacion import (validar_registro, validar_acceso, validar_identificador,
     validar_busqueda, validar_persona, validar_estado_paciente, validar_documento)
-from ..infraestructura.repositorio_base import RepositorioBase
+from ..datos.repositorio_base import RepositorioBase
 
 
 class Servicios:

@@ -85,7 +85,7 @@ class PruebasGestionPostgreSQL(unittest.TestCase):
         imagen='data:image/png;base64,'+base64.b64encode(salida.getvalue()).decode()
         # El almacén de pruebas es temporal, separado de las fotos reales.
         from tempfile import TemporaryDirectory
-        from src.infraestructura.imagenes import AlmacenImagenes
+        from src.datos.imagenes import AlmacenImagenes
         with TemporaryDirectory() as temporal:
             almacen=AlmacenImagenes(temporal);almacen.guardar('perfil',1,imagen)
             with Image.open(almacen.ruta('perfil',1)) as foto: assert foto.size==(30,30)

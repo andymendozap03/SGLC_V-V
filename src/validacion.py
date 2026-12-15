@@ -1,2 +1,2 @@
-"""Importación compatible; implementación en la capa dominio."""
-from .dominio.validacion import *
+"""Importación compatible; implementación en la capa Negocio."""
+from .negocio.validacion import *
