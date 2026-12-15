@@ -6,7 +6,8 @@ import { errorCedula, errorContrasena, seguridadContrasena } from './validation.
 const raiz = document.querySelector('#app');
 const estadoAplicacion = { usuario: null, requiereAdministrador: false, pagina: 1, busqueda: '', estado: 'todos', solicitud: 0, marca: {nombre: 'SGLC', logo: null} };
 const seleccionar = (selector, contenedor = document) => contenedor.querySelector(selector);
-const marca = () => '<div class="brand" data-brand>'+identidadLaboratorio(estadoAplicacion)+'</div>';
+const MARCA_PUBLICA={nombre:'SGLC',logo:null};
+const marca = () => '<div class="brand">'+identidadLaboratorio({marca:MARCA_PUBLICA})+'</div>';
 let temporizadorAviso;
 let consultaPersona;
 function mostrarAviso(mensaje) { const elemento = seleccionar('#toast'); elemento.textContent = mensaje; elemento.hidden = false; clearTimeout(temporizadorAviso); temporizadorAviso = setTimeout(() => { elemento.hidden = true; }, 4500); }
@@ -156,7 +157,7 @@ function mostrarAcceso(registrar) {
   const inicial = registrar && estadoAplicacion.requiereAdministrador;
   raiz.innerHTML = `<main class="auth-layout">
   <aside class="auth-story">${marca()}${ilustracion()}<h1>Tu laboratorio,<br>más cerca de ti</h1></aside>
-  <section class="auth-panel"><div class="auth-card ${registrar ? '' : 'narrow'}"><div class="eyebrow text-brand">${inicial ? 'BIENVENIDO A SGLC' : registrar ? 'TU ESPACIO DE SALUD' : 'BIENVENIDO'}</div><h2>${inicial ? 'Configura tu laboratorio' : registrar ? 'Crea tu cuenta' : 'Ingresa a '+escapar(estadoAplicacion.marca?.nombre||'SGLC')}</h2><p class="auth-intro">${inicial ? 'Registra la primera cuenta para comenzar a trabajar.' : registrar ? 'Regístrate como paciente y mantén tus datos actualizados.' : 'Accede con tus credenciales para continuar.'}</p>
+  <section class="auth-panel"><div class="auth-card ${registrar ? '' : 'narrow'}"><div class="eyebrow text-brand">${inicial ? 'BIENVENIDO A SGLC' : registrar ? 'TU ESPACIO DE SALUD' : 'BIENVENIDO'}</div><h2>${inicial ? 'Configura tu laboratorio' : registrar ? 'Crea tu cuenta' : 'Ingresa a SGLC'}</h2><p class="auth-intro">${inicial ? 'Registra la primera cuenta para comenzar a trabajar.' : registrar ? 'Regístrate como paciente y mantén tus datos actualizados.' : 'Accede con tus credenciales para continuar.'}</p>
   ${inicial ? '<div class="notice"><strong>Primera cuenta · Administrador</strong><br>Esta cuenta tendrá los permisos iniciales de administración del laboratorio.</div>' : ''}
   <form id="auth-form"><div class="form-grid">${registrar ? camposPersona() : ''}
   <label class="field full">Nombre de usuario *<input name="nombreUsuario" required minlength="3" maxlength="50" autocomplete="username" placeholder="${registrar ? 'Elige tu nombre de usuario' : 'Tu usuario'}">${registrar ? '<small class="field-hint">Entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo. Sin espacios.</small>' : ''}</label>
@@ -286,15 +287,39 @@ function mostrarRecuperacion() {
   seleccionar('#reenviar-codigo').onclick=()=>enviar(confirmar);
   confirmar.onsubmit=async ev=>{ev.preventDefault();const boton=confirmar.querySelector('button');boton.disabled=true;try{await consultarApi('/auth/recuperacion/confirmar',{method:'POST',body:JSON.stringify({...datosFormulario(confirmar),correo})});mostrarAviso('Contraseña actualizada. Inicia sesión.');location.hash='#/login';}catch(error){mostrarErrores(confirmar,error);}finally{boton.disabled=false;}};
 }
+function identidadPublica(){
+  document.title='SGLC · Laboratorio clínico';
+  const favicon=seleccionar('link[rel=icon]');if(favicon)favicon.href='/assets/logo.svg';
+}
+function paginaPublica(destino){
+  identidadPublica();
+  const vista=destino==='#/recuperar'?'recuperar':destino==='#/registro'?(estadoAplicacion.requiereAdministrador?'registro-inicial':'registro'):'login';
+  if(seleccionar('.auth-layout')?.dataset.vistaPublica===vista)return;
+  if(vista==='recuperar')mostrarRecuperacion();else mostrarAcceso(destino==='#/registro');
+  seleccionar('.auth-layout').dataset.vistaPublica=vista;
+}
+function indicarFalloAcceso(error){
+  let alerta=seleccionar('#aviso-conexion-acceso');
+  if(!alerta){alerta=document.createElement('div');alerta.id='aviso-conexion-acceso';alerta.className='error-message';alerta.setAttribute('role','alert');seleccionar('.auth-intro').after(alerta);}
+  alerta.textContent=error.estadoHttp===503?'El servicio no está disponible por el momento. Puedes volver a intentar el acceso.':error.message;
+}
 let secuenciaRuta=0;
 async function mostrarRuta() {
   const secuencia=++secuenciaRuta;
+  const esPublica=['','#/','#/login','#/registro','#/recuperar'].includes(location.hash);
+  if(esPublica&&!estadoAplicacion.usuario)paginaPublica(location.hash);
   try {
     const codigoEstado=await consultarApi('/auth/status');estadoAplicacion.requiereAdministrador=codigoEstado.necesitaAdministrador;
     try{estadoAplicacion.usuario=await consultarApi('/auth/session');}catch(error){if(error.estadoHttp!==401)throw error;estadoAplicacion.usuario=null;}
-    estadoAplicacion.marca=await consultarApi('/marca');actualizarIdentidad(estadoAplicacion);
     if(secuencia!==secuenciaRuta)return;
-    if(!estadoAplicacion.usuario){const destino=estadoAplicacion.requiereAdministrador?'#/registro':['#/registro','#/recuperar'].includes(location.hash)?location.hash:'#/login';if(location.hash!==destino){location.hash=destino;return;}if(destino==='#/recuperar')mostrarRecuperacion();else mostrarAcceso(destino==='#/registro');return;}
+    if(!estadoAplicacion.usuario){
+      const destino=estadoAplicacion.requiereAdministrador?'#/registro':['#/registro','#/recuperar'].includes(location.hash)?location.hash:'#/login';
+      if(location.hash!==destino){location.hash=destino;return;}
+      paginaPublica(destino);seleccionar('#aviso-conexion-acceso')?.remove();return;
+    }
+    estadoAplicacion.marca=await consultarApi('/marca');
+    if(secuencia!==secuenciaRuta)return;
+    actualizarIdentidad(estadoAplicacion);
     if(estadoAplicacion.usuario.requiereSeleccion){mostrarSelectorPerfil(contextoInterfaz(),true);return;}
     const perfilActual=await consultarApi('/perfil');estadoAplicacion.foto=perfilActual.foto;estadoAplicacion.perfil=perfilActual;
     if(secuencia!==secuenciaRuta)return;
@@ -305,8 +330,10 @@ async function mostrarRuta() {
     if(pagina==='pacientes')mostrarPanel();else if(pagina==='inicio')await mostrarDashboard(h);else if(pagina==='perfil')await mostrarPerfil(h);else if(pagina==='laboratorio')await mostrarLaboratorio(h);else await mostrarGestion(pagina,h);
     if(secuencia===secuenciaRuta)configurarMenu();
   } catch(error) {
-    raiz.innerHTML=`<main class="loading-screen">${marca()}<p id="connection-error" class="error-message"></p><button class="btn btn-primary" id="retry">Volver a intentar</button></main>`;
-    seleccionar('#connection-error').textContent=error.message;seleccionar('#retry').onclick=mostrarRuta;
+    if(secuencia!==secuenciaRuta)return;
+    estadoAplicacion.usuario=null;
+    const destino=['#/registro','#/recuperar'].includes(location.hash)?location.hash:'#/login';
+    paginaPublica(destino);indicarFalloAcceso(error);
   }
 }
 window.addEventListener('hashchange',mostrarRuta);

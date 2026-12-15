@@ -95,7 +95,7 @@ Cuando no existen usuarios, aparece el registro inicial. El primer usuario es ad
 
 Al iniciar sesión se abre el dashboard. Si una cuenta tiene roles de personal y de paciente, primero aparece un diálogo para elegir **Personal** o **Paciente**. La elección se conserva en la sesión y se puede cambiar desde el menú. Cada petición comprueba el perfil activo y sus permisos en el servidor; el perfil Paciente no permite consultar ni editar fichas ajenas. Las cuentas con un solo perfil ingresan directamente a su dashboard.
 
-El dashboard de personal muestra cantidades reales de los módulos autorizados. El de pacientes muestra sus solicitudes e informes. La actividad reciente corresponde al usuario autenticado. El nombre y logo configurados se aplican en el acceso, el menú y el título del navegador; el RUC aparece debajo del nombre del laboratorio en el menú.
+El dashboard de personal muestra cantidades reales de los módulos autorizados. El de pacientes muestra sus solicitudes e informes. La actividad reciente corresponde al usuario autenticado. El acceso, registro y recuperación muestran SGLC y su icono fijo, incluso si falla la conexión con la base. El nombre y logo configurados se aplican después de autenticar la cuenta, en el menú y el título del navegador; el RUC aparece debajo del nombre del laboratorio en el menú.
 
 ## Módulos y permisos
 
