@@ -53,5 +53,5 @@ def generar_hash(valor, costo=12):
 
 
 def comparar_hash(valor, hash_guardado):
-    # bcryptjs truncaba el acceso a 72 bytes; las altas siguen rechazando >72.
+    # La comparación utiliza hasta 72 bytes; el registro rechaza contraseñas que exceden ese tamaño.
     return bcrypt.checkpw(valor.encode('utf-8')[:72], hash_guardado.encode('ascii'))
