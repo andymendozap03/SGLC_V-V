@@ -131,7 +131,7 @@
   .detail-note { font-size:12px;color:#8a998b;margin-bottom:20px;line-height:1.6; }
   .lookup-notice { padding:12px 14px;margin-bottom:18px;border:1px solid #d4e5dc;border-radius:9px;background:#edf5f0;color:#496c57;font-size:12px;line-height:1.6; }
   .lookup-notice[data-kind="warning"] { background:#fff7e9;border-color:#efdbad;color:#896226; }
-  .lookup-notice[data-kind="success"] { background:#e8f5ed;border-color:#bcdcc7;color:#266740; }
+  .lookup-notice[data-kind="success"] { width:fit-content;max-width:100%;padding:8px 12px;background:#e8f5ed;border-color:#bcdcc7;color:#266740; }
   .field input[readonly] { background:#f1f5f1;color:#536d5c; }
   #toast { position:fixed;bottom:24px;right:24px;max-width:calc(100% - 48px);padding:15px 22px;background:#184c38;color:white;border-radius:11px;box-shadow:0 7px 30px #16372930;font-size:13px;z-index:100; }
   @keyframes spin { to {transform:rotate(360deg)} }
