@@ -18,9 +18,8 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Resultados y utilidades locales de la tarea
-evidencias/unitarias/
-evidencias/capturas-consola/
+# Resultados y utilidades locales
+/evidencias/
 /preparar-capturas.ps1
 *.backup.js
 
@@ -32,10 +31,6 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
-
-# Material regenerable de Deepnote
-/tests/excepciones/material_deepnote.json
-/tests/excepciones/SGLC_Excepciones.ipynb
 
 # Archivos de usuario y copias de seguridad locales
 /var/

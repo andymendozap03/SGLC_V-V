@@ -1,7 +1,7 @@
 """Dobles de persistencia: registran operación y parámetros, sin ejecutar SQL."""
 import json
 import re
-from src.servicios import Servicios
+from src.negocio.servicios import Servicios
 
 
 class ErrorPersistencia(Exception):

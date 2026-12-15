@@ -88,7 +88,7 @@ Se conservan nombres y unidades del catálogo anterior. Como no incluía tipos d
 ## Ejecutar el proyecto
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.server
+.\.venv\Scripts\python.exe -B -m src.server
 ```
 
 Abre **http://localhost:3000**. También puedes ejecutar `iniciar.cmd`. Para detenerlo, presiona `Ctrl+C`.
@@ -154,9 +154,10 @@ src/app.py                 Composición, middleware y sesiones
 src/server.py              Inicio del servidor
 sql/                       Esquema y rutinas transaccionales
 tests/                     Pruebas separadas por tipo
+var/                       Imágenes de usuarios y resultados generados (sin versionar)
 ```
 
-La aplicación se organiza en tres capas: **Presentación**, **Negocio** y **Datos**. La persistencia forma parte de Datos y no constituye una cuarta capa. Las rutas de Presentación delegan en los servicios de Negocio, que validan las reglas y utilizan los repositorios de Datos. Estos consultan funciones de PostgreSQL y ejecutan procedimientos para insertar, actualizar o eliminar relaciones dentro de una transacción. Los módulos de compatibilidad de `src/` conservan las importaciones de las pruebas anteriores. Esta estructura permite ampliar el sistema sin desplegar servicios separados. Las rutas se organizan siguiendo las [herramientas de modularización de FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/).
+La aplicación se organiza en tres capas: **Presentación**, **Negocio** y **Datos**. La persistencia forma parte de Datos y no constituye una cuarta capa. Las rutas de Presentación delegan en los servicios de Negocio, que validan las reglas y utilizan los repositorios de Datos. Estos consultan funciones de PostgreSQL y ejecutan procedimientos para insertar, actualizar o eliminar relaciones dentro de una transacción. Esta estructura permite ampliar el sistema sin desplegar servicios separados. Las rutas se organizan siguiendo las [herramientas de modularización de FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/).
 
 El sistema mantiene cookies HttpOnly, SameSite estricto, sesiones de dos horas, validación de origen y límites de intentos. Utiliza **una instancia y un proceso**: los límites y la revocación se guardan en memoria; reiniciar invalida las sesiones. En producción utiliza HTTPS, `APP_ENV=production` y un secreto persistente para conservar la validez de los códigos pendientes.
 
@@ -176,7 +177,7 @@ Una prueba individual:
 
 Los casos se definen en `tests/casos_unitarios.json`. Las únicas adaptaciones de los resultados esperados son los nombres de las excepciones propias de Python (`ErrorValidacion` y `ValueError`). Se verifican los mismos resultados, parámetros SQL y llamadas al hash que antes.
 
-El ejecutor guarda resultados reales y tiempos en `evidencias/unitarias/resultados-python.json`. Se puede elegir otro destino con la variable `SGLC_RESULTADOS`. Las evidencias antiguas de Node corresponden a aquella versión, no a Python.
+El ejecutor guarda resultados reales y tiempos en `var/pruebas/unitarias/resultados-python.json`. Se puede elegir otro destino con la variable `SGLC_RESULTADOS`.
 
 ## Pruebas de publicación de resultados
 
@@ -197,7 +198,7 @@ Para comparar con la versión inicial:
 
 Esta comparación produce dos fallos esperados: demuestra que la versión inicial aceptaba indicadores textuales como si fueran booleanos. Las cinco pruebas de la versión corregida deben aprobarse.
 
-Para generar los bloques y el cuaderno reproducible de Deepnote:
+Para generar los bloques y el cuaderno reproducible de Deepnote en `var/pruebas/deepnote/`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.preparar_deepnote_excepciones

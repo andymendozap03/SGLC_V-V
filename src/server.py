@@ -4,7 +4,7 @@ from pathlib import Path
 import uvicorn
 from dotenv import load_dotenv
 from .app import crear_aplicacion
-from .db import GrupoConexiones
+from .datos.db import GrupoConexiones
 
 
 def principal():

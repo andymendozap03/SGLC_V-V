@@ -9,7 +9,7 @@ def preparar(raiz):
     componente = (raiz / 'src/negocio/resultados.py').read_text(encoding='utf-8')
     referencia = (raiz / 'tests/excepciones/version_inicial.py').read_text(encoding='utf-8')
     pruebas = (raiz / 'tests/excepciones/test_publicacion.py').read_text(encoding='utf-8')
-    pruebas = pruebas.replace('from src.resultados import', 'from publicacion_sglc import')
+    pruebas = pruebas.replace('from src.negocio.resultados import', 'from publicacion_sglc import')
     antes = (raiz / 'tests/excepciones/comparacion_antes.py').read_text(encoding='utf-8')
     antes = antes.replace('from tests.excepciones.version_inicial import', 'from referencia_sglc import')
     bloques = []
@@ -49,13 +49,15 @@ def preparar(raiz):
 if __name__ == '__main__':
     raiz = Path(__file__).resolve().parents[1]
     material = preparar(raiz)
-    destino = raiz / 'tests/excepciones/material_deepnote.json'
+    carpeta_salida = raiz / 'var/pruebas/deepnote'
+    carpeta_salida.mkdir(parents=True, exist_ok=True)
+    destino = carpeta_salida / 'material_deepnote.json'
     destino.write_text(json.dumps(material, ensure_ascii=False, indent=2), encoding='utf-8')
     celdas = [{'cell_type': 'code' if b['type'] == 'code' else 'markdown', 'metadata': {},
         'source': b['content'] if b['type'] != 'text-cell-h1' else '# ' + b['content'],
         **({'outputs': [], 'execution_count': None} if b['type'] == 'code' else {})}
         for b in material['bloques']]
-    (raiz / 'tests/excepciones/SGLC_Excepciones.ipynb').write_text(json.dumps({
+    (carpeta_salida / 'SGLC_Excepciones.ipynb').write_text(json.dumps({
         'nbformat': 4, 'nbformat_minor': 5, 'metadata': {'kernelspec': {'name': 'python3', 'display_name': 'Python 3', 'language': 'python'}},
         'cells': celdas}, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(material, ensure_ascii=False))

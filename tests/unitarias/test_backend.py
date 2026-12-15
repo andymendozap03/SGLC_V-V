@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 from time import perf_counter
 import unittest
-from src import validacion
-from src.seguridad import puede, validar_secreto, revocar_sesion
+from src.negocio import validacion
+from src.negocio.seguridad import puede, validar_secreto, revocar_sesion
 from tests.dobles import ConexionesSimuladas
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -90,7 +90,7 @@ for caso in CASOS:
 
 def tearDownModule():
     if RESULTADOS:
-        destino = Path(os.getenv('SGLC_RESULTADOS', str(RAIZ / 'evidencias/unitarias/resultados-python.json')))
+        destino = Path(os.getenv('SGLC_RESULTADOS', str(RAIZ / 'var/pruebas/unitarias/resultados-python.json')))
         destino.parent.mkdir(parents=True, exist_ok=True)
         destino.write_text(json.dumps({'total': len(RESULTADOS), 'casos': RESULTADOS},
                                      ensure_ascii=False, indent=2), encoding='utf-8')

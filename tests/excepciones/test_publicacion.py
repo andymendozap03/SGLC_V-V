@@ -1,6 +1,6 @@
 """Cinco escenarios excepcionales del componente de publicación de resultados."""
 import pytest
-from src.resultados import publicar_resultado, gestionar_publicacion
+from src.negocio.resultados import publicar_resultado, gestionar_publicacion
 
 
 def test_TC_PUBLICAR_01_resultado_ausente():

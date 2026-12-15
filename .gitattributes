@@ -1,6 +1,4 @@
 * text=auto eol=lf
 *.png binary
-src/app.js -text
-src/validation.js -text
 public/assets/app.js -text
 public/assets/validation.js -text

@@ -6,7 +6,7 @@ import unittest
 from contextlib import contextmanager
 from fastapi.testclient import TestClient
 from src.app import crear_aplicacion
-from src.seguridad import comparar_hash
+from src.negocio.seguridad import comparar_hash
 from tests.dobles import ConexionesSimuladas
 SECRETO = 'secreto-exclusivo-de-pruebas-de-al-menos-32-caracteres'
 ORIGEN = 'http://localhost:3000'

@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from fastapi.testclient import TestClient
 from src.app import crear_aplicacion
-from src.db import GrupoConexiones
+from src.datos.db import GrupoConexiones
 from tests.componentes.test_api import PERSONA, REGISTRO, SECRETO, ORIGEN
 
 

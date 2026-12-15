@@ -10,5 +10,5 @@ if not exist .venv\Scripts\python.exe (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" -m src.server
+".venv\Scripts\python.exe" -B -m src.server
 pause

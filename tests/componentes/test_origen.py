@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from src.app import crear_aplicacion
-from src.seguridad import origen_permitido
+from src.negocio.seguridad import origen_permitido
 from tests.dobles import ConexionesSimuladas
 
 

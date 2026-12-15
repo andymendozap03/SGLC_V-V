@@ -7,7 +7,7 @@ from uuid import uuid4
 import psycopg
 from fastapi.testclient import TestClient
 from src.app import crear_aplicacion
-from src.db import GrupoConexiones
+from src.datos.db import GrupoConexiones
 
 SECRETO='secreto-ficticio-exclusivo-para-verificar-la-integracion'
 PERSONA={'tipoDocumento':'otro','numeroDocumento':'DEMO001','nombres':'Ana','apellidos':'Pruebas','fechaNacimiento':'2000-05-20','sexo':'femenino','direccion':'Quevedo','telefono':'0991234567','correo':'ana@example.test'}
