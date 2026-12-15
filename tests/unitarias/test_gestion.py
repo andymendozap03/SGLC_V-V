@@ -1,8 +1,6 @@
 """Reglas, límites y adaptadores de gestión; sin base de datos ni correo real."""
 import base64
 from io import BytesIO
-from pathlib import Path
-from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 from PIL import Image
@@ -107,18 +105,27 @@ class PruebasGestion(unittest.TestCase):
 
     def test_imagen_se_normaliza_y_limita_dimensiones(self):
         salida=BytesIO();Image.new('RGB',(1500,800),'teal').save(salida,format='PNG')
-        with TemporaryDirectory() as temporal:
-            almacen=AlmacenImagenes(temporal)
-            almacen.guardar('perfil',1,'data:image/png;base64,'+base64.b64encode(salida.getvalue()).decode())
-            with Image.open(almacen.ruta('perfil',1)) as foto:self.assertLessEqual(max(foto.size),512)
+        conexiones=Mock()
+        almacen=AlmacenImagenes(conexiones)
+        almacen.guardar('perfil',7,'data:image/png;base64,'+base64.b64encode(salida.getvalue()).decode(),7)
+        consulta, parametros=conexiones.consultar.call_args.args
+        self.assertIn('CALL public.sp_guardar_imagen',consulta)
+        self.assertEqual(parametros[:3],[7,'perfil',7])
+        with Image.open(BytesIO(parametros[3])) as foto:self.assertLessEqual(max(foto.size),512)
 
     def test_imagen_no_admite_svg(self):
-        with TemporaryDirectory() as temporal:
-            with self.assertRaises(ErrorValidacion):AlmacenImagenes(temporal).guardar('perfil',1,'data:image/svg+xml;base64,PHN2Zz4=')
+        conexiones=Mock()
+        with self.assertRaises(ErrorValidacion):
+            AlmacenImagenes(conexiones).guardar('perfil',7,'data:image/svg+xml;base64,PHN2Zz4=',7)
+        conexiones.consultar.assert_not_called()
 
-    def test_imagen_no_admite_ruta_externa(self):
-        with TemporaryDirectory() as temporal:
-            with self.assertRaises(ValueError):AlmacenImagenes(temporal).ruta('../externo',1)
+    def test_imagen_no_admite_destino_externo(self):
+        with self.assertRaises(ValueError):AlmacenImagenes(Mock()).obtener('../externo',1)
+
+    def test_imagen_recupera_binario_sin_codificarlo_como_texto(self):
+        conexiones=Mock();conexiones.consultar.return_value=[{'imagen':memoryview(b'PNG')}]
+        self.assertEqual(AlmacenImagenes(conexiones).obtener('perfil',7,7),b'PNG')
+        conexiones.consultar.assert_called_once_with('SELECT public.fn_imagen(%s,%s,%s) AS imagen',['perfil',7,7])
 
     def test_limite_de_cinco_intentos(self):
         limites=Limites()

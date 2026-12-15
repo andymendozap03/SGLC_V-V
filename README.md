@@ -70,7 +70,7 @@ Después, conectado a la nueva base vacía, ejecuta `sql/01_esquema_referencia.s
 .\.venv\Scripts\python.exe -m scripts.instalar_bd
 ```
 
-Este comando instala `sql/02_procedimientos.sql`, `sql/03_gestion.sql` y `sql/04_perfiles.sql`; no crea la base ni las tablas y no borra registros.
+Este comando instala `sql/02_procedimientos.sql`, `sql/03_gestion.sql`, `sql/04_perfiles.sql` y `sql/06_imagenes.sql`; no crea la base ni las tablas y no borra registros.
 
 Las consultas de la aplicación usan funciones `fn_*`. Las altas, modificaciones y eliminaciones de relaciones usan procedimientos `sp_*` mediante `CALL`, incluidos perfiles, permisos, contraseñas y pacientes. La baja de pacientes, médicos, exámenes y cuentas conserva el registro mediante su estado activo.
 
@@ -119,7 +119,7 @@ El dashboard de personal muestra cantidades reales de los módulos autorizados. 
 - **Mi perfil:** datos personales, foto y cambio de contraseña para cualquier cuenta autenticada. El autoservicio conserva el documento de identidad. Las fotos se consultan únicamente dentro de la sesión de su propietario.
 - **Laboratorio:** nombre, RUC, dirección, teléfono, correo, zona horaria y logo. Los cambios requieren permisos del módulo Laboratorio. La instalación utiliza el primer registro de Laboratorio como identidad de la instancia; cada laboratorio instala y configura su propia instancia.
 
-La base mantiene sus **28 tablas**. Las imágenes se normalizan a PNG y se guardan en `var/imagenes`, fuera de la carpeta pública y del repositorio. Admite PNG, JPG y WebP de hasta 2 MB y 16 megapíxeles; las fotos se reducen a 512 px y el logo a 1024 px. Al mover o respaldar el sistema, conserva tanto la base como `var/imagenes`.
+La base mantiene sus **28 tablas**. Las imágenes se normalizan a PNG y se guardan como binarios `bytea` en `Usuario.fotoPerfil` y `Laboratorio.logo`. Admite PNG, JPG y WebP de hasta 2 MB y 16 megapíxeles; las fotos se reducen a 512 px y el logo a 1024 px. Las escrituras utilizan `sp_guardar_imagen` y las lecturas `fn_imagen`. Las fotos solo se entregan al usuario autenticado; el logo es público. El respaldo de PostgreSQL incluye ambas imágenes. Para trasladar las imágenes locales existentes, ejecuta una vez `.\.venv\Scripts\python.exe -m scripts.migrar_imagenes`; conserva los archivos originales hasta verificar el respaldo.
 
 ## Recuperación por correo
 

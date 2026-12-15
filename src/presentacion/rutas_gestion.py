@@ -2,7 +2,7 @@
 import hashlib
 import logging
 from fastapi import APIRouter, Depends, Request, BackgroundTasks
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from ..negocio.validacion import objeto, texto, validar_identificador
 from ..negocio.validacion_gestion import MODULOS
 
@@ -30,14 +30,18 @@ def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limi
     @rutas.get('/marca')
     def marca():
         laboratorio = servicios.laboratorio()
-        return {'nombre': laboratorio['nombre'] if laboratorio else 'SGLC', 'ruc':laboratorio['ruc'] if laboratorio else '', 'logo': '/api/marca/logo?v='+str(imagenes.ruta('laboratorio',laboratorio['idLaboratorio']).stat().st_mtime_ns) if laboratorio and imagenes.ruta('laboratorio', laboratorio['idLaboratorio']).is_file() else None}
+        datos = imagenes.obtener('laboratorio', laboratorio['idLaboratorio']) if laboratorio else None
+        return {'nombre': laboratorio['nombre'] if laboratorio else 'SGLC',
+                'ruc': laboratorio['ruc'] if laboratorio else '',
+                'logo': '/api/marca/logo?v='+hashlib.sha256(datos).hexdigest() if datos else None}
 
     @rutas.get('/marca/logo')
     def logo():
         laboratorio = servicios.laboratorio()
-        if not laboratorio or not imagenes.ruta('laboratorio', laboratorio['idLaboratorio']).is_file():
+        datos = imagenes.obtener('laboratorio', laboratorio['idLaboratorio']) if laboratorio else None
+        if datos is None:
             raise error_http(404, 'Logo no disponible.')
-        return FileResponse(imagenes.ruta('laboratorio', laboratorio['idLaboratorio']), media_type='image/png')
+        return Response(content=datos, media_type='image/png', headers={'Cache-Control': 'no-cache'})
 
     @rutas.post('/auth/recuperacion/solicitar', status_code=202)
     def solicitar(solicitud: Request, tareas: BackgroundTasks):
@@ -69,7 +73,8 @@ def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limi
     @rutas.get('/perfil')
     def perfil(usuario=Depends(autenticar)):
         datos = servicios.perfil(usuario['idUsuario'])
-        datos['foto'] = '/api/perfil/foto' if imagenes.ruta('perfil', usuario['idPersona']).is_file() else None
+        foto = imagenes.obtener('perfil', usuario['idUsuario'], usuario['idUsuario'])
+        datos['foto'] = '/api/perfil/foto?v='+hashlib.sha256(foto).hexdigest() if foto is not None else None
         return datos
 
     @rutas.put('/perfil')
@@ -78,15 +83,15 @@ def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limi
 
     @rutas.get('/perfil/foto')
     def foto(usuario=Depends(autenticar)):
-        ruta = imagenes.ruta('perfil', usuario['idPersona'])
-        if not ruta.is_file():
+        datos = imagenes.obtener('perfil', usuario['idUsuario'], usuario['idUsuario'])
+        if datos is None:
             raise error_http(404, 'Foto no disponible.')
-        return FileResponse(ruta, media_type='image/png')
+        return Response(content=datos, media_type='image/png', headers={'Cache-Control': 'private, no-store'})
 
     @rutas.put('/perfil/foto')
     def guardar_foto(solicitud: Request, usuario=Depends(autenticar)):
         objeto(solicitud.state.datos, ('imagen',))
-        return imagenes.guardar('perfil', usuario['idPersona'], solicitud.state.datos.get('imagen'))
+        return imagenes.guardar('perfil', usuario['idUsuario'], solicitud.state.datos.get('imagen'), usuario['idUsuario'])
 
     @rutas.put('/perfil/contrasena')
     def cambiar_clave(solicitud: Request, usuario=Depends(autenticar)):
@@ -103,12 +108,12 @@ def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limi
         return servicios.guardar_laboratorio(usuario['idUsuario'], solicitud.state.datos)
 
     @rutas.put('/laboratorio/logo')
-    def guardar_logo(solicitud: Request, _usuario=Depends(permiso('laboratorio', 'editar'))):
+    def guardar_logo(solicitud: Request, usuario=Depends(permiso('laboratorio', 'editar'))):
         objeto(solicitud.state.datos, ('imagen',))
         laboratorio = servicios.laboratorio()
         if not laboratorio:
             raise error_http(400, 'Guarda primero la información del laboratorio.')
-        return imagenes.guardar('laboratorio', laboratorio['idLaboratorio'], solicitud.state.datos.get('imagen'))
+        return imagenes.guardar('laboratorio', laboratorio['idLaboratorio'], solicitud.state.datos.get('imagen'), usuario['idUsuario'])
 
     def agregar_modulo(modulo):
         @rutas.get('/' + modulo + '/catalogos')

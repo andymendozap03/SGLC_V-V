@@ -26,11 +26,11 @@ class PruebasGestionPostgreSQL(unittest.TestCase):
         os.environ['PGDATABASE']=self.base
         raiz=Path(__file__).resolve().parents[2]
         with psycopg.connect() as conexion:
-            for archivo in ('01_esquema_referencia.sql','02_procedimientos.sql','03_gestion.sql','04_perfiles.sql'):
+            for archivo in ('01_esquema_referencia.sql','02_procedimientos.sql','03_gestion.sql','04_perfiles.sql','06_imagenes.sql'):
                 conexion.execute((raiz/'sql'/archivo).read_text(encoding='utf-8'),prepare=False)
         self.temporal=TemporaryDirectory()
         self.conexiones=GrupoConexiones()
-        self.app=crear_aplicacion(self.conexiones,SECRETO,limitar_intentos=False,carpeta_imagenes=self.temporal.name)
+        self.app=crear_aplicacion(self.conexiones,SECRETO,limitar_intentos=False)
         self.cliente=TestClient(self.app,raise_server_exceptions=False)
         self.cliente.headers['Origin']='http://localhost:3000'
 
@@ -83,12 +83,26 @@ class PruebasGestionPostgreSQL(unittest.TestCase):
         from PIL import Image
         salida=BytesIO();Image.new('RGB',(30,30),'teal').save(salida,format='PNG')
         imagen='data:image/png;base64,'+base64.b64encode(salida.getvalue()).decode()
-        # El almacén de pruebas es temporal, separado de las fotos reales.
-        from tempfile import TemporaryDirectory
+        pedir('put','/perfil/foto',{'imagen':imagen})
+        pedir('put','/laboratorio/logo',{'imagen':imagen})
+        foto=cliente.get('/api/perfil/foto');assert foto.status_code==200
+        assert foto.headers['content-type']=='image/png'
+        assert cliente.get('/api/marca/logo').content==foto.content
+        assert pedir('get','/perfil')['foto'].startswith('/api/perfil/foto?v=')
+        assert pedir('get','/marca')['logo'].startswith('/api/marca/logo?v=')
+        assert 'fotoPerfil' not in pedir('get','/usuarios')['items'][0]
+        assert 'logo' not in pedir('get','/laboratorio')
+        almacen=conexiones.consultar('SELECT "fotoPerfil" FROM public."Usuario" WHERE "idUsuario"=%s',[pedir('get','/auth/session')['idUsuario']])[0]['fotoPerfil']
+        assert bytes(almacen)==foto.content
+        with Image.open(BytesIO(foto.content)) as imagen_db:assert imagen_db.size==(30,30)
         from src.datos.imagenes import AlmacenImagenes
-        with TemporaryDirectory() as temporal:
-            almacen=AlmacenImagenes(temporal);almacen.guardar('perfil',1,imagen)
-            with Image.open(almacen.ruta('perfil',1)) as foto: assert foto.size==(30,30)
+        # Una instancia nueva recupera la misma imagen desde PostgreSQL.
+        assert AlmacenImagenes(conexiones).obtener('perfil',pedir('get','/auth/session')['idUsuario'],pedir('get','/auth/session')['idUsuario'])==foto.content
+        import psycopg.errors
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            AlmacenImagenes(conexiones).guardar('perfil',usuario,imagen,pedir('get','/auth/session')['idUsuario'])
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+            AlmacenImagenes(conexiones).guardar('laboratorio',1,imagen,usuario)
         pedir('post','/auth/logout',{})
         pedir('post','/auth/login',{'nombreUsuario':'recepcion','contrasena':CLAVE})
         pedir('get','/medicos');pedir('get','/usuarios',codigo=403)

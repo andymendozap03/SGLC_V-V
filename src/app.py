@@ -87,7 +87,7 @@ class Limites:
 
 
 def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
-                     produccion=False, limitar_intentos=True, cerrar_conexiones=False, carpeta_imagenes=None):
+                     produccion=False, limitar_intentos=True, cerrar_conexiones=False):
     validar_secreto(secreto)
     secreto_firma = secreto + ':' + secrets.token_hex(32)
     sesiones_revocadas, cerrojo_sesiones = {}, RLock()
@@ -220,7 +220,7 @@ def crear_aplicacion(conexiones, secreto, origen='http://localhost:3000',
     def invalidar_sesiones(usuario):
         with cerrojo_sesiones:
             versiones_sesion[usuario] = versiones_sesion.get(usuario, 0) + 1
-    imagenes = AlmacenImagenes(carpeta_imagenes or Path(__file__).resolve().parents[1] / 'var/imagenes')
+    imagenes = AlmacenImagenes(conexiones)
     aplicacion.state.imagenes = imagenes
     registrar_gestion(aplicacion, gestion, imagenes,
         autenticar, limites, limitar_intentos, invalidar_sesiones, ErrorHTTP)

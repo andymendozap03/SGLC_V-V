@@ -1,23 +1,28 @@
-"""Imágenes normalizadas: rutas internas fijas, sin archivos ejecutables."""
+"""Imágenes PNG almacenadas en PostgreSQL mediante funciones y procedimientos."""
 import base64
 import binascii
 from io import BytesIO
-from pathlib import Path
-from uuid import uuid4
 from PIL import Image, UnidentifiedImageError
 from ..errores import rechazar
 
 
 class AlmacenImagenes:
-    def __init__(self, raiz):
-        self.raiz = Path(raiz)
+    def __init__(self, conexiones):
+        self.conexiones = conexiones
 
-    def ruta(self, clase, identificador):
+    @staticmethod
+    def validar_destino(clase, identificador):
         if clase not in ('perfil', 'laboratorio') or type(identificador) is not int or identificador < 1:
-            raise ValueError('Ruta de imagen no válida.')
-        return self.raiz / f'{clase}-{identificador}.png'
+            raise ValueError('Destino de imagen no válido.')
 
-    def guardar(self, clase, identificador, valor):
+    def obtener(self, clase, identificador, usuario=None):
+        self.validar_destino(clase, identificador)
+        datos = self.conexiones.consultar(
+            'SELECT public.fn_imagen(%s,%s,%s) AS imagen', [clase, identificador, usuario])[0]['imagen']
+        return bytes(datos) if datos is not None else None
+
+    def guardar(self, clase, identificador, valor, usuario):
+        self.validar_destino(clase, identificador)
         if not isinstance(valor, str) or len(valor) > 2800000:
             rechazar('imagen', 'La imagen debe ocupar como máximo 2 MB.')
         try:
@@ -37,9 +42,9 @@ class AlmacenImagenes:
                 normalizada.save(salida, format='PNG')
         except (ValueError, binascii.Error, OSError, UnidentifiedImageError, Image.DecompressionBombError):
             rechazar('imagen', 'Usa una imagen PNG, JPG o WebP válida, de hasta 2 MB y 16 megapíxeles.')
-        self.raiz.mkdir(parents=True, exist_ok=True)
-        destino = self.ruta(clase, identificador)
-        temporal = destino.with_suffix('.' + uuid4().hex + '.tmp')
-        temporal.write_bytes(salida.getvalue())
-        temporal.replace(destino)
+        datos = salida.getvalue()
+        if len(datos) > 2 * 1024 * 1024:
+            rechazar('imagen', 'La imagen normalizada supera 2 MB. Usa una imagen más pequeña.')
+        self.conexiones.consultar('CALL public.sp_guardar_imagen(%s,%s,%s,%s)',
+                                 [usuario, clase, identificador, datos])
         return {'message': 'Imagen actualizada.'}

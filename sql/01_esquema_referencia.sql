@@ -56,6 +56,7 @@ CREATE TABLE public."Usuario" (
     "activo" BOOLEAN NOT NULL,
     "creadoEn" TIMESTAMP WITHOUT TIME ZONE NOT NULL,
     "ultimoAcceso" TIMESTAMP WITHOUT TIME ZONE,
+    "fotoPerfil" BYTEA,
     CONSTRAINT "pk_Usuario" PRIMARY KEY ("idUsuario"),
     CONSTRAINT "uq_Usuario_1" UNIQUE ("idPersona"),
     CONSTRAINT "uq_Usuario_2" UNIQUE ("nombreUsuario")
@@ -118,6 +119,7 @@ CREATE TABLE public."Laboratorio" (
     "telefono" VARCHAR(25),
     "correo" VARCHAR(254),
     "zonaHoraria" VARCHAR(80) NOT NULL,
+    "logo" BYTEA,
     CONSTRAINT "pk_Laboratorio" PRIMARY KEY ("idLaboratorio"),
     CONSTRAINT "uq_Laboratorio_1" UNIQUE ("ruc")
 );

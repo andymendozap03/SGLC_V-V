@@ -34,7 +34,7 @@ BEGIN
   ) s;
  ELSIF p_modulo='usuarios' THEN
   SELECT coalesce(jsonb_agg(s.obj ORDER BY s.id),'[]'),count(*) INTO v_filas,v_total FROM (
-   SELECT u."idUsuario" id,(to_jsonb(u)-'contrasenaHash')||(to_jsonb(pe)-'activo'-'creadoEn')||jsonb_build_object('roles',coalesce((SELECT jsonb_agg(jsonb_build_object('idRol',r."idRol",'nombre',r.nombre,'codigo',r.codigo)) FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario"),'[]'),'esPersonal',EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente')) obj
+   SELECT u."idUsuario" id,(to_jsonb(u)-'contrasenaHash'-'fotoPerfil')||(to_jsonb(pe)-'activo'-'creadoEn')||jsonb_build_object('roles',coalesce((SELECT jsonb_agg(jsonb_build_object('idRol',r."idRol",'nombre',r.nombre,'codigo',r.codigo)) FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario"),'[]'),'esPersonal',EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente')) obj
    FROM public."Usuario" u JOIN public."Persona" pe USING("idPersona") WHERE (u."nombreUsuario"||' '||pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") ILIKE '%'||p_busqueda||'%' AND (p_estado='todos' OR u.activo=(p_estado='activos')) AND (p_tipo='todos' OR (p_tipo='personal')=EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente'))
   ) s;
  ELSIF p_modulo='roles' THEN
@@ -213,7 +213,7 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION public.fn_laboratorio() RETURNS jsonb LANGUAGE sql STABLE AS $$
- SELECT to_jsonb(l) FROM public."Laboratorio" l ORDER BY "idLaboratorio" LIMIT 1;
+ SELECT to_jsonb(l)-'logo' FROM public."Laboratorio" l ORDER BY "idLaboratorio" LIMIT 1;
 $$;
 CREATE OR REPLACE FUNCTION public.fn_cuenta_por_correo(p_correo text)
 RETURNS TABLE("idUsuario" integer,correo varchar) LANGUAGE sql STABLE AS $$

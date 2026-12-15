@@ -1,5 +1,5 @@
 import { camposExamen, montarEditorExamen } from './editor_examen.js';
-import { etiquetaCampo, escapar as e, politicaContrasena, icono, actualizarIdentidad } from './interfaz.js';
+import { etiquetaCampo, escapar as e, politicaContrasena, icono, actualizarIdentidad, actualizarFoto } from './interfaz.js';
 
 const nombres={medicos:'Médicos',examenes:'Exámenes y precios',usuarios:'Usuarios',roles:'Roles y permisos'};
 const singular={medicos:'médico',examenes:'examen',usuarios:'usuario',roles:'rol'};
@@ -118,12 +118,25 @@ export async function mostrarGestion(modulo, h) {
 
 export async function mostrarPerfil(h) {
   const {raiz,api,marco,camposPersona,contrasena,configurarValidacion,ojos,aviso}=h;
-  const perfil=await api('/perfil');if(!h.vigente())return;
-  raiz.innerHTML=marco('perfil',`<main class="content">${encabezado('Mi perfil','Mantén tus datos personales y tu cuenta actualizados.')}<div class="profile-layout"><section class="panel profile-photo"><div class="profile-image" id="foto-actual">${perfil.foto?`<img src="/api/perfil/foto?v=${Date.now()}" alt="Foto de perfil">`:icono('Users')}</div><h2>${e(perfil.nombres+' '+perfil.apellidos)}</h2><p class="muted">${e(h.estado.usuario.nombreUsuario)}</p><label class="btn btn-secondary">Cambiar foto<input class="sr-only" id="archivo-foto" type="file" accept="image/png,image/jpeg,image/webp"></label><small>PNG, JPG o WebP · hasta 2 MB</small></section><section class="panel padded"><h2>Información personal</h2><form id="form-perfil"><div class="form-grid">${camposPersona()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-primary">Guardar cambios</button></div></form></section></div><section class="panel padded password-section"><h2>Cambiar contraseña</h2><form id="form-clave"><div class="form-grid">${contrasena('actual','Contraseña actual *')}${contrasena('contrasena','Nueva contraseña *')}${contrasena('confirmarContrasena','Confirmar nueva contraseña *')}${politicaContrasena()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-primary">Actualizar contraseña</button></div></form></section></main>`);
+  const perfil=await api('/perfil');if(!h.vigente())return;actualizarFoto(h.estado,perfil.foto,raiz);
+  raiz.innerHTML=marco('perfil',`<main class="content">${encabezado('Mi perfil','Mantén tus datos personales y tu cuenta actualizados.')}<div class="profile-layout"><section class="panel profile-photo"><div class="profile-image" id="foto-actual" data-foto-usuario>${perfil.foto?`<img src="${e(h.estado.foto)}" alt="Foto de perfil">`:icono('Users')}</div><h2>${e(perfil.nombres+' '+perfil.apellidos)}</h2><p class="muted">${e(h.estado.usuario.nombreUsuario)}</p><label class="btn btn-secondary">Cambiar foto<input class="sr-only" id="archivo-foto" type="file" accept="image/png,image/jpeg,image/webp"></label><small>PNG, JPG o WebP · hasta 2 MB</small></section><section class="panel padded"><h2>Información personal</h2><form id="form-perfil"><div class="form-grid">${camposPersona()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-primary">Guardar cambios</button></div></form></section></div><section class="panel padded password-section"><h2>Cambiar contraseña</h2><form id="form-clave"><div class="form-grid">${contrasena('actual','Contraseña actual *')}${contrasena('contrasena','Nueva contraseña *')}${contrasena('confirmarContrasena','Confirmar nueva contraseña *')}${politicaContrasena()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-primary">Actualizar contraseña</button></div></form></section></main>`);
   const form=raiz.querySelector('#form-perfil');for(const i of form.querySelectorAll('[name]'))i.value=perfil[i.name]||'';form.elements.tipoDocumento.disabled=true;form.elements.numeroDocumento.readOnly=true;configurarValidacion(form);
   form.onsubmit=async ev=>{ev.preventDefault();await guardarFormulario(form,()=>api('/perfil',{method:'PUT',body:JSON.stringify({...h.datos(form),tipoDocumento:perfil.tipoDocumento})}),h,'Datos actualizados.');};
   const clave=raiz.querySelector('#form-clave');configurarValidacion(clave,true);ojos(clave);clave.elements.actual.autocomplete='current-password';clave.onsubmit=async ev=>{ev.preventDefault();await guardarFormulario(clave,()=>api('/perfil/contrasena',{method:'PUT',body:JSON.stringify(h.datos(clave))}),h,'Contraseña actualizada.');if(clave.dataset.guardado){h.estado.usuario=null;location.hash='#/login';}};
-  raiz.querySelector('#archivo-foto').onchange=async ev=>{try{const imagen=await leerImagen(ev.target.files[0]);await api('/perfil/foto',{method:'PUT',body:JSON.stringify({imagen})});raiz.querySelector('#foto-actual').innerHTML=`<img src="/api/perfil/foto?v=${Date.now()}" alt="Foto de perfil">`;h.estado.foto='/api/perfil/foto?v='+Date.now();raiz.querySelectorAll('.avatar').forEach(a=>a.innerHTML=`<img src="${h.estado.foto}" alt="Foto de perfil">`);aviso('Foto actualizada.');}catch(error){aviso(error.message);}};
+  raiz.querySelector('#archivo-foto').onchange=async ev=>{
+    const entrada=ev.target,archivo=entrada.files[0],usuario=h.estado.usuario.idUsuario;
+    if(!archivo)return;
+    entrada.disabled=true;
+    try{
+      const imagen=await leerImagen(archivo);
+      await api('/perfil/foto',{method:'PUT',body:JSON.stringify({imagen})});
+      const actualizado=await api('/perfil');
+      if(h.estado.usuario?.idUsuario!==usuario)return;
+      actualizarFoto(h.estado,actualizado.foto,raiz);
+      aviso('Foto actualizada.');
+    }catch(error){aviso(error.message);}
+    finally{entrada.disabled=false;entrada.value='';}
+  };
 }
 
 export async function mostrarLaboratorio(h) {

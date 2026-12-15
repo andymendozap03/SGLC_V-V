@@ -1,6 +1,6 @@
 import { mostrarSelectorPerfil } from './perfiles.js';
 import { mostrarDashboard } from './dashboard.js';
-import { etiquetaCampo, crearMarco, ilustracion, marcaSglc, politicaContrasena, icono, identidadLaboratorio, actualizarIdentidad, escapar } from './interfaz.js';
+import { etiquetaCampo, crearMarco, ilustracion, marcaSglc, politicaContrasena, icono, identidadLaboratorio, actualizarIdentidad, actualizarFoto, escapar } from './interfaz.js';
 import { mostrarGestion, mostrarPerfil, mostrarLaboratorio } from './gestion.js';
 import { errorCedula, errorContrasena, seguridadContrasena } from './validation.js';
 const raiz = document.querySelector('#app');
@@ -272,7 +272,7 @@ function contextoInterfaz() {
     aviso:mostrarAviso,salir:cerrarSesion,camposPersona,configurarValidacion,contrasena:campoContrasena,
     ojos:configurarVisibilidadContrasena,errores:mostrarErrores,datos:datosFormulario};
 }
-async function cerrarSesion(){try{await consultarApi('/auth/logout',{method:'POST',body:'{}'});estadoAplicacion.usuario=null;location.hash='#/login';}catch(error){mostrarAviso(error.message);}}
+async function cerrarSesion(){try{await consultarApi('/auth/logout',{method:'POST',body:'{}'});estadoAplicacion.usuario=null;estadoAplicacion.foto=null;estadoAplicacion.perfil=null;location.hash='#/login';}catch(error){mostrarAviso(error.message);}}
 function configurarMenu() {
   seleccionar('#logout')?.addEventListener('click',cerrarSesion);
   seleccionar('#cambiar-perfil')?.addEventListener('click',()=>mostrarSelectorPerfil(contextoInterfaz()));
@@ -321,7 +321,7 @@ async function mostrarRuta() {
     if(secuencia!==secuenciaRuta)return;
     actualizarIdentidad(estadoAplicacion);
     if(estadoAplicacion.usuario.requiereSeleccion){mostrarSelectorPerfil(contextoInterfaz(),true);return;}
-    const perfilActual=await consultarApi('/perfil');estadoAplicacion.foto=perfilActual.foto;estadoAplicacion.perfil=perfilActual;
+    const perfilActual=await consultarApi('/perfil');estadoAplicacion.perfil=perfilActual;actualizarFoto(estadoAplicacion,perfilActual.foto,raiz);
     if(secuencia!==secuenciaRuta)return;
     const pagina=location.hash.slice(2);const rutas=['inicio','pacientes','medicos','examenes','usuarios','roles','laboratorio','perfil'];
     if(!rutas.includes(pagina)){location.hash='#/inicio';return;}
