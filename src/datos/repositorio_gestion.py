@@ -65,3 +65,6 @@ class RepositorioGestion:
 
     def dashboard(self, usuario, perfil, modulos):
         return self.funcion('fn_dashboard',[usuario,perfil,json.dumps(modulos)])
+
+    def evaluar_referencia(self, usuario, parametro, datos):
+        return self.funcion('fn_evaluar_referencia', [usuario, parametro, json.dumps(datos, ensure_ascii=False)])

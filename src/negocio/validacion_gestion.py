@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .validacion import (CAMPOS_PERSONA, objeto, texto, opcion, rechazar,
                         validar_persona, validar_identificador, error_contrasena)
 
+from .referencias import validar_referencias
+
 MODULOS = ('medicos', 'examenes', 'usuarios', 'roles')
 
 
@@ -88,8 +90,10 @@ def validar_gestion(modulo, entrada, nuevo=True):
     objeto(entrada, ('codigo', 'nombre', 'idCategoriaExamen', 'indicaciones', 'precioActual', 'parametros'))
     datos = {'codigo': texto(entrada, 'codigo', 50), 'nombre': texto(entrada, 'nombre', 150), 'idCategoriaExamen': validar_identificador(entrada.get('idCategoriaExamen')), 'indicaciones': texto(entrada, 'indicaciones', 5000, 0, True), 'precioActual': decimal_cuatro(entrada, 'precioActual', '9999999999.9999'), 'parametros': []}
     for indice, item in enumerate(lista(entrada, 'parametros')):
-        objeto(item, ('idParametroExamen', 'nombre', 'tipoValor', 'unidad', 'referenciaTexto', 'obligatorio', 'activo'))
+        objeto(item, ('idParametroExamen', 'nombre', 'tipoValor', 'unidad', 'referenciaTexto', 'obligatorio', 'activo', 'referencias'))
         datos['parametros'].append({'idParametroExamen': validar_identificador(item['idParametroExamen']) if item.get('idParametroExamen') else None, 'nombre': texto(item, 'nombre', 150), 'tipoValor': opcion(item, 'tipoValor', ('numerico', 'texto')), 'unidad': texto(item, 'unidad', 40, 0, True), 'referenciaTexto': texto(item, 'referenciaTexto', 300, 0, True), 'obligatorio': booleano(item, 'obligatorio', True), 'activo': booleano(item, 'activo', True), 'posicion': indice + 1})
+        if 'referencias' in item:
+            datos['parametros'][-1]['referencias'] = validar_referencias(item['referencias'], datos['parametros'][-1]['tipoValor'], datos['parametros'][-1]['unidad'])
     ids = [p['idParametroExamen'] for p in datos['parametros'] if p['idParametroExamen']]
     if len(ids) != len(set(ids)):
         rechazar('parametros', 'No repitas parámetros.')

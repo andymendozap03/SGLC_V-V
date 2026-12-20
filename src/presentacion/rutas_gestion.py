@@ -115,6 +115,10 @@ def registrar_gestion(aplicacion, servicios, imagenes, autenticar, limites, limi
             raise error_http(400, 'Guarda primero la información del laboratorio.')
         return imagenes.guardar('laboratorio', laboratorio['idLaboratorio'], solicitud.state.datos.get('imagen'), usuario['idUsuario'])
 
+    @rutas.post('/examenes/parametros/{identificador}/referencia/evaluar')
+    def evaluar_referencia(identificador: str, solicitud: Request, usuario=Depends(permiso('examenes', 'consultar'))):
+        return servicios.evaluar_referencia(usuario['idUsuario'], identificador, solicitud.state.datos)
+
     def agregar_modulo(modulo):
         @rutas.get('/' + modulo + '/catalogos')
         def catalogos(usuario=Depends(permiso(modulo, 'consultar'))):

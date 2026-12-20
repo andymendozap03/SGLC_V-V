@@ -26,7 +26,7 @@ class PruebasGestionPostgreSQL(unittest.TestCase):
         os.environ['PGDATABASE']=self.base
         raiz=Path(__file__).resolve().parents[2]
         with psycopg.connect() as conexion:
-            for archivo in ('01_esquema_referencia.sql','02_procedimientos.sql','03_gestion.sql','04_perfiles.sql','06_imagenes.sql'):
+            for archivo in ('01_esquema_referencia.sql','02_procedimientos.sql','03_gestion.sql','04_perfiles.sql','06_imagenes.sql','07_referencias.sql','08_listados.sql'):
                 conexion.execute((raiz/'sql'/archivo).read_text(encoding='utf-8'),prepare=False)
         self.temporal=TemporaryDirectory()
         self.conexiones=GrupoConexiones()

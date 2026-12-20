@@ -1,5 +1,7 @@
 # Sistema de Gestión de Laboratorio Clínico (SGLC)
 
+Consulta la [guía compartida del proyecto](GUIA_DEL_PROYECTO.md) para conocer la arquitectura, las decisiones, las reglas de negocio y los acuerdos de trabajo del equipo.
+
 Aplicación web con backend **Python + FastAPI**, PostgreSQL y procedimientos almacenados. Incluye registro, inicio/cierre de sesión, recuperación por código, perfiles con foto, pacientes, médicos, exámenes, cuentas de acceso, roles, permisos e identidad del laboratorio. El frontend conserva JavaScript y Tailwind CSS.
 
 ## Requisitos
@@ -70,7 +72,7 @@ Después, conectado a la nueva base vacía, ejecuta `sql/01_esquema_referencia.s
 .\.venv\Scripts\python.exe -m scripts.instalar_bd
 ```
 
-Este comando instala `sql/02_procedimientos.sql`, `sql/03_gestion.sql`, `sql/04_perfiles.sql` y `sql/06_imagenes.sql`; no crea la base ni las tablas y no borra registros.
+Este comando instala `sql/02_procedimientos.sql`, `sql/03_gestion.sql`, `sql/04_perfiles.sql` `sql/06_imagenes.sql`, `sql/07_referencias.sql` y `sql/08_listados.sql`; no crea la base ni las tablas y no borra registros.
 
 Las consultas de la aplicación usan funciones `fn_*`. Las altas, modificaciones y eliminaciones de relaciones usan procedimientos `sp_*` mediante `CALL`, incluidos perfiles, permisos, contraseñas y pacientes. La baja de pacientes, médicos, exámenes y cuentas conserva el registro mediante su estado activo.
 
@@ -119,7 +121,45 @@ El dashboard de personal muestra cantidades reales de los módulos autorizados. 
 - **Mi perfil:** datos personales, foto y cambio de contraseña para cualquier cuenta autenticada. El autoservicio conserva el documento de identidad. Las fotos se consultan únicamente dentro de la sesión de su propietario.
 - **Laboratorio:** nombre, RUC, dirección, teléfono, correo, zona horaria y logo. Los cambios requieren permisos del módulo Laboratorio. La instalación utiliza el primer registro de Laboratorio como identidad de la instancia; cada laboratorio instala y configura su propia instancia.
 
-La base mantiene sus **28 tablas**. Las imágenes se normalizan a PNG y se guardan como binarios `bytea` en `Usuario.fotoPerfil` y `Laboratorio.logo`. Admite PNG, JPG y WebP de hasta 2 MB y 16 megapíxeles; las fotos se reducen a 512 px y el logo a 1024 px. Las escrituras utilizan `sp_guardar_imagen` y las lecturas `fn_imagen`. Las fotos solo se entregan al usuario autenticado; el logo es público. El respaldo de PostgreSQL incluye ambas imágenes. Para trasladar las imágenes locales existentes, ejecuta una vez `.\.venv\Scripts\python.exe -m scripts.migrar_imagenes`; conserva los archivos originales hasta verificar el respaldo.
+La base mantiene sus **29 tablas**. Las imágenes se normalizan a PNG y se guardan como binarios `bytea` en `Usuario.fotoPerfil` y `Laboratorio.logo`. Admite PNG, JPG y WebP de hasta 2 MB y 16 megapíxeles; las fotos se reducen a 512 px y el logo a 1024 px. Las escrituras utilizan `sp_guardar_imagen` y las lecturas `fn_imagen`. Las fotos solo se entregan al usuario autenticado; el logo es público. El respaldo de PostgreSQL incluye ambas imágenes. Para trasladar las imágenes locales existentes, ejecuta una vez `.\.venv\Scripts\python.exe -m scripts.migrar_imagenes`; conserva los archivos originales hasta verificar el respaldo.
+
+## Referencias por parámetro
+
+Cada parámetro puede tener varias reglas en `ReferenciaParametro`: sexo aplicable, edad en días/meses/años, límites numéricos de cuatro decimales o texto, unidad, fuente, método, muestra, condiciones y vigencia. Los límites de edad y de vigencia tienen inicio incluido y final excluido. Los límites del resultado tienen indicadores independientes de inclusión. Se admiten límites negativos y referencias de un solo extremo.
+
+En **Exámenes y precios → Parámetros → Valores**, se agregan las reglas. Se conservan las notas anteriores; no se interpretan ni convierten automáticamente en rangos. Al cambiar una referencia se conserva la versión anterior inactiva. Guardar el examen sin cambiar una referencia conserva su identificador. La configuración de referencias requiere permiso de edición de exámenes.
+
+Para un cambio con fecha de efecto, cierra la vigencia de la regla anterior y agrega otra con el nuevo inicio, sin solapar períodos. Una regla retirada del editor deja de participar en nuevas selecciones; las copias ya aplicadas se conservan.
+
+El panel **Probar referencias guardadas** utiliza `POST /api/examenes/parametros/{id}/referencia/evaluar`. Evalúa la edad en la fecha de muestra mediante calendario, no mediante años de 365 días. Los cambios pendientes del formulario deben guardarse antes de probarlos. Las condiciones JSON están limitadas a embarazo, ayuno y límites de edad gestacional; no se ejecutan fórmulas ni texto arbitrario.
+
+La respuesta distingue `seleccionada`, `sin_coincidencia`, `ambigua` y `datos_incompletos`. No se elige la primera coincidencia ni se utiliza una referencia genérica cuando falta información que podría cambiar la selección. Los intervalos, límites de decisión y límites críticos se configuran por separado. No se convierten unidades automáticamente.
+
+`sp_aplicar_referencia_resultado` obtiene al paciente desde el resultado y su solicitud, selecciona la referencia y guarda `ResultadoExamen.idReferenciaParametro` y una copia completa en `referenciaAplicada` (`jsonb`), incluido el contexto. Impide reemplazar una copia ya aplicada y modificar la referencia de un informe revisado o publicado. La base ya dispone de esta operación; el módulo clínico completo todavía debe integrarla al registro de resultados. Los resultados anteriores con referencia textual conservan esa información como histórica.
+
+Para cargar referencias documentadas sin reemplazar configuraciones existentes:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.cargar_referencias
+```
+
+`sql/datos_referencias.json` conserva las fuentes consultadas: Mayo Clinic Laboratories para hemoglobina y creatinina, y Ohio State Wexner Medical Center para glucosa basal. Se identifican la unidad, el método o muestra cuando están especificados y los grupos de edad/sexo disponibles. Los períodos no cubiertos quedan sin regla; no se inventan intervalos. La glucosa basal se delimita a su examen y a un contexto en ayunas sin embarazo. No se cargan intervalos en parámetros con resultados o configuraciones previas.
+
+## Datos para probar el volumen
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.cargar_datos --cantidad 100000
+```
+
+El script utiliza nombres y apellidos variados, documentos con validación ecuatoriana, fechas, direcciones y cuentas de paciente. Crea las relaciones de Persona, Paciente, Usuario y UsuarioRol mediante `sp_cargar_pacientes`, en lotes de mil. Repetir la misma carga no duplica documentos ni sobrescribe cuentas existentes. Las cuentas del personal se conservan. Los correos usan el dominio reservado `example.test` para evitar envíos a terceros. El catálogo de exámenes no se multiplica artificialmente hasta cien mil filas.
+
+La contraseña de las cuentas nuevas se genera al ejecutar el script y solo se guarda su hash. Si se necesita iniciar sesión con esas cuentas, antes de la primera carga se puede definir una contraseña de pruebas en `SGLC_CLAVE_CARGA`, exclusivamente en el entorno local. Repetir la carga no cambia contraseñas ya guardadas. El script está destinado a la base de desarrollo y no se ejecuta durante la instalación normal.
+
+## Listados y paginación
+
+Los listados devuelven diez filas por página. PostgreSQL aplica la paginación antes de construir el JSON y las relaciones de cada fila. Se incorporan índices de búsqueda con `pg_trgm`, índices existentes de relaciones y estadísticas después de la carga. No se descargan todos los pacientes ni usuarios al navegador. Los catálogos de selectores se reutilizan mientras se permanece en el módulo.
+
+Usuarios abre inicialmente el filtro **Personal**; se puede cambiar a Pacientes o Todas las cuentas. Entre las flechas se puede escribir la página y pulsar Enter. Se impiden saltos fuera del rango. Los botones e indicadores sin navegación disponible se deshabilitan y muestran el cursor de bloqueo, no el cursor de espera.
 
 ## Recuperación por correo
 
@@ -154,7 +194,7 @@ src/app.py                 Composición, middleware y sesiones
 src/server.py              Inicio del servidor
 sql/                       Esquema y rutinas transaccionales
 tests/                     Pruebas separadas por tipo
-var/                       Imágenes de usuarios y resultados generados (sin versionar)
+var/                       Registros y resultados generados; copias locales anteriores (sin versionar)
 ```
 
 La aplicación se organiza en tres capas: **Presentación**, **Negocio** y **Datos**. La persistencia forma parte de Datos y no constituye una cuarta capa. Las rutas de Presentación delegan en los servicios de Negocio, que validan las reglas y utilizan los repositorios de Datos. Estos consultan funciones de PostgreSQL y ejecutan procedimientos para insertar, actualizar o eliminar relaciones dentro de una transacción. Esta estructura permite ampliar el sistema sin desplegar servicios separados. Las rutas se organizan siguiendo las [herramientas de modularización de FastAPI](https://fastapi.tiangolo.com/tutorial/bigger-applications/).
@@ -247,7 +287,7 @@ npm.cmd run test:e2e
 
 Playwright levanta el backend Python con `.env.test` y prepara únicamente la base de pruebas. Conserva los recorridos de registro, pacientes, validaciones, modal centrado y vistas de escritorio/móvil.
 
-La integración de gestión crea una base temporal nueva en el servidor de pruebas y la elimina al finalizar; requiere permiso para crear bases. Verifica médicos, catálogo de exámenes, usuarios, permisos, perfil, recuperación y revocación. Las imágenes de pruebas se guardan separadas de las reales.
+La integración de gestión crea una base temporal nueva en el servidor de pruebas y la elimina al finalizar; requiere permiso para crear bases. Verifica médicos, catálogo de exámenes, usuarios, permisos, perfil, recuperación y revocación. Las imágenes de pruebas se guardan en la base temporal, separadas de las reales.
 
 ## Problemas de inicio
 

@@ -183,7 +183,7 @@ function mostrarPanel() {
   <section class="panel"><div class="panel-title">${todos ? 'Directorio de pacientes' : 'Mis datos personales'}<span class="count-badge" id="table-count">—</span></div>
   <form class="filters" id="search-form" role="search"><label class="sr-only" for="patient-search">Buscar pacientes</label><input class="search-input" type="search" id="patient-search" name="q" placeholder="Buscar por nombre, apellido o documento" maxlength="100"><label class="sr-only" for="filter-state">Estado</label><select id="filter-state"><option value="todos">Todos los estados</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select><button class="btn btn-secondary" type="submit">Buscar</button></form>
   <div id="list-error" class="error-message mx-6" role="alert" hidden></div><div class="table-scroll"><table><thead><tr><th>Paciente</th><th>Documento</th><th>Contacto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="patient-rows"></tbody></table></div><div id="empty" class="empty" hidden></div>
-  <footer class="table-footer"><span id="result-range"></span><div class="pagination"><button class="btn btn-secondary" id="previous" aria-label="Página anterior">←</button><span id="page-label"></span><button class="btn btn-secondary" id="next" aria-label="Página siguiente">→</button></div></footer></section></main>
+  <footer class="table-footer"><span id="result-range"></span><div class="pagination"><button class="btn btn-secondary" id="previous" aria-label="Página anterior">←</button><label class="sr-only" for="ir-pagina-pacientes">Número de página</label><input class="page-input" id="ir-pagina-pacientes" aria-label="Número de página" type="number" min="1" max="1" step="1" value="1" disabled><span id="page-label"></span><button class="btn btn-secondary" id="next" aria-label="Página siguiente">→</button></div></footer></section></main>
   <dialog id="patient-dialog" aria-labelledby="dialog-title"><div class="dialog-header"><h2 id="dialog-title"></h2><button class="btn btn-link" id="close-dialog" aria-label="Cerrar">${icono('Close')}</button></div><div class="dialog-body"><p class="detail-note">Los campos con <span class="required-mark" aria-hidden="true">*</span> son obligatorios. Los datos de identificación se comparten con los demás perfiles de esta persona.</p><form id="patient-form"><div class="form-grid">${camposPersona()}</div><div class="error-message" role="alert" hidden></div><div class="form-footer"><button type="button" class="btn btn-secondary" id="cancel-dialog">Cerrar</button><button type="submit" class="btn btn-primary" id="save-patient">Guardar paciente</button></div></form></div></dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-header"><h2 id="confirm-title">Cambiar estado del paciente</h2></div><div class="dialog-body"><p id="confirm-message" class="text-sm leading-6"></p><div id="confirm-error" class="error-message" role="alert" hidden></div><div class="form-footer"><button class="btn btn-secondary" id="cancel-state">Cancelar</button><button class="btn btn-primary" id="confirm-state">Confirmar cambio</button></div></div></dialog>`);
   seleccionar('#display-name').textContent = `${estadoAplicacion.usuario.nombres} ${estadoAplicacion.usuario.apellidos}`;
@@ -197,6 +197,7 @@ function mostrarPanel() {
   seleccionar('#filter-state').addEventListener('change', () => seleccionar('#search-form').requestSubmit());
   seleccionar('#previous').addEventListener('click', () => { estadoAplicacion.pagina--; cargarPacientes(); });
   seleccionar('#next').addEventListener('click', () => { estadoAplicacion.pagina++; cargarPacientes(); });
+  const saltarPagina=()=>{const entrada=seleccionar('#ir-pagina-pacientes'),valor=Number(entrada.value);if(!Number.isInteger(valor)||valor<1||valor>Number(entrada.max)){entrada.value=estadoAplicacion.pagina;return;}if(valor!==estadoAplicacion.pagina){estadoAplicacion.pagina=valor;cargarPacientes();}};seleccionar('#ir-pagina-pacientes').onchange=saltarPagina;seleccionar('#ir-pagina-pacientes').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();saltarPagina();}};
   seleccionar('#close-dialog').addEventListener('click', () => seleccionar('#patient-dialog').close());
   seleccionar('#cancel-dialog').addEventListener('click', () => seleccionar('#patient-dialog').close());
   seleccionar('#cancel-state').addEventListener('click', () => seleccionar('#confirm-dialog').close());
@@ -219,19 +220,19 @@ function mostrarListaVacia(resultado) {
 }
 async function cargarPacientes() {
   const solicitud = ++estadoAplicacion.solicitud;
-  seleccionar('#previous').disabled = true; seleccionar('#next').disabled = true;
+  seleccionar('#previous').disabled = true; seleccionar('#next').disabled = true; seleccionar('#ir-pagina-pacientes').disabled=true;
   seleccionar('#list-error').hidden = true; seleccionar('#patient-rows').replaceChildren(); seleccionar('#empty').hidden=false; seleccionar('#empty').textContent='Cargando pacientes…';
   if (!tienePermiso('consultar')) { seleccionar('#empty').textContent='Tu cuenta aún no tiene permiso para consultar pacientes. Contacta al administrador.';  return; }
   try {
     const resultado = await consultarApi('/pacientes?' + new URLSearchParams({ q:estadoAplicacion.busqueda,page:estadoAplicacion.pagina,estado:estadoAplicacion.estado }));
     if(solicitud!==estadoAplicacion.solicitud || !seleccionar('#patient-rows')) return;
-    if (resultado.total > 0 && resultado.items.length === 0 && estadoAplicacion.pagina > 1) { estadoAplicacion.pagina--; return cargarPacientes(); }
+    if (estadoAplicacion.pagina > Math.max(1,Math.ceil(resultado.total/10))) { estadoAplicacion.pagina=Math.max(1,Math.ceil(resultado.total/10)); return cargarPacientes(); }
     seleccionar('#table-count').textContent=resultado.total;
     seleccionar('#empty').hidden = resultado.items.length>0;
     seleccionar('#empty').replaceChildren();
     mostrarListaVacia(resultado);
     for (const paciente of resultado.items) seleccionar('#patient-rows').append(crearFilaPaciente(paciente));
-    const paginas=Math.max(1,Math.ceil(resultado.total/10)); seleccionar('#page-label').textContent=`${estadoAplicacion.pagina} de ${paginas}`;seleccionar('#result-range').textContent=resultado.total ? `Mostrando ${(estadoAplicacion.pagina-1)*10+1}–${Math.min(estadoAplicacion.pagina*10,resultado.total)} de ${resultado.total} pacientes` : '0 pacientes';seleccionar('#previous').disabled=estadoAplicacion.pagina<=1;seleccionar('#next').disabled=estadoAplicacion.pagina>=paginas;
+    const paginas=Math.max(1,Math.ceil(resultado.total/10)); seleccionar('#page-label').textContent=`de ${paginas}`;seleccionar('#ir-pagina-pacientes').value=estadoAplicacion.pagina;seleccionar('#ir-pagina-pacientes').max=paginas;seleccionar('#ir-pagina-pacientes').disabled=paginas===1;seleccionar('#result-range').textContent=resultado.total ? `Mostrando ${(estadoAplicacion.pagina-1)*10+1}–${Math.min(estadoAplicacion.pagina*10,resultado.total)} de ${resultado.total} pacientes` : '0 pacientes';seleccionar('#previous').disabled=estadoAplicacion.pagina<=1;seleccionar('#next').disabled=estadoAplicacion.pagina>=paginas;
   } catch(error) { if(solicitud!==estadoAplicacion.solicitud || !seleccionar('#list-error')) return; seleccionar('#empty').hidden=true;seleccionar('#list-error').hidden=false;seleccionar('#list-error').textContent=error.message; }
 }
 async function abrirPaciente(identificador, soloLectura=false) {

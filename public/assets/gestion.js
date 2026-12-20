@@ -13,8 +13,8 @@ const estado=(activo)=>`<span class="status ${activo?'':'off'}">${activo?'Activo
 
 export async function mostrarGestion(modulo, h) {
   const {raiz,api,marco,permiso,aviso,camposPersona,configurarValidacion,contrasena,ojos}=h;
-  let pagina=1,items=[],catalogos={},consulta=0;
-  raiz.innerHTML=marco(modulo,`<main class="content">${encabezado(nombres[modulo],descripciones[modulo],permiso(modulo,'crear')?`<button class="btn btn-primary" id="nuevo" disabled>${icono('Plus')} Nuevo ${singular[modulo]}</button>`:'')}<section class="panel"><div class="panel-title">${modulo==='usuarios'?'Cuentas de acceso':'Directorio'}<span class="count-badge" id="cantidad">—</span></div><form class="filters" id="buscar"><input class="search-input" name="q" placeholder="Buscar por nombre${modulo==='medicos'||modulo==='usuarios'?', apellido o documento':' o código'}" maxlength="100" aria-label="Buscar"><select name="estado" aria-label="Estado"><option value="todos">Todos los estados</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select>${modulo==='usuarios'?'<select name="tipo" aria-label="Tipo de cuenta"><option value="todos">Todas las cuentas</option><option value="personal">Personal</option><option value="pacientes">Pacientes</option></select>':''}<button class="btn btn-secondary">Buscar</button></form><div class="table-scroll"><table><thead id="cabecera"></thead><tbody id="filas"></tbody></table></div><div id="lista-error" class="error-message" hidden role="alert"></div><div id="vacio" class="empty">Cargando…</div><footer class="table-footer"><span id="rango"></span><div class="pagination"><button class="btn btn-secondary" id="anterior">←</button><span id="pagina"></span><button class="btn btn-secondary" id="siguiente">→</button></div></footer></section></main><dialog id="gestion-dialog"><div class="dialog-header"><h2 id="gestion-titulo"></h2><button class="btn btn-link" id="cerrar-gestion" aria-label="Cerrar">${icono('Close')}</button></div><div class="dialog-body" id="gestion-cuerpo"></div></dialog>`);
+  let pagina=1,items=[],catalogos={},consulta=0,catalogosCargados=false;
+  raiz.innerHTML=marco(modulo,`<main class="content">${encabezado(nombres[modulo],descripciones[modulo],permiso(modulo,'crear')?`<button class="btn btn-primary" id="nuevo" disabled>${icono('Plus')} Nuevo ${singular[modulo]}</button>`:'')}<section class="panel"><div class="panel-title">${modulo==='usuarios'?'Cuentas de acceso':'Directorio'}<span class="count-badge" id="cantidad">—</span></div><form class="filters" id="buscar"><input class="search-input" name="q" placeholder="Buscar por nombre${modulo==='medicos'||modulo==='usuarios'?', apellido o documento':' o código'}" maxlength="100" aria-label="Buscar"><select name="estado" aria-label="Estado"><option value="todos">Todos los estados</option><option value="activos">Activos</option><option value="inactivos">Inactivos</option></select>${modulo==='usuarios'?'<select name="tipo" aria-label="Tipo de cuenta"><option value="todos">Todas las cuentas</option><option value="personal" selected>Personal</option><option value="pacientes">Pacientes</option></select>':''}<button class="btn btn-secondary">Buscar</button></form><div class="table-scroll"><table><thead id="cabecera"></thead><tbody id="filas"></tbody></table></div><div id="lista-error" class="error-message" hidden role="alert"></div><div id="vacio" class="empty">Cargando…</div><footer class="table-footer"><span id="rango"></span><div class="pagination"><button class="btn btn-secondary" id="anterior">←</button><label class="sr-only" for="ir-pagina-gestion">Número de página</label><input class="page-input" id="ir-pagina-gestion" aria-label="Número de página" type="number" min="1" max="1" step="1" value="1" disabled><span id="pagina"></span><button class="btn btn-secondary" id="siguiente">→</button></div></footer></section></main><dialog id="gestion-dialog"><div class="dialog-header"><h2 id="gestion-titulo"></h2><button class="btn btn-link" id="cerrar-gestion" aria-label="Cerrar">${icono('Close')}</button></div><div class="dialog-body" id="gestion-cuerpo"></div></dialog>`);
   const $=s=>raiz.querySelector(s), formulario=$('#buscar');
   const titulos={medicos:['Médico','Documento','Especialidades','Comisión','Estado','Acciones'],examenes:['Examen','Categoría','Precio','Parámetros','Estado','Acciones'],usuarios:['Usuario','Persona','Tipo de cuenta','Roles','Estado','Acciones'],roles:['Rol','Código','Permisos','Estado','Acciones']};
   $('#cabecera').innerHTML='<tr>'+titulos[modulo].map(t=>`<th>${t}</th>`).join('')+'</tr>';
@@ -29,19 +29,20 @@ export async function mostrarGestion(modulo, h) {
   }
   async function cargar() {
     const secuencia=++consulta;
-    $('#lista-error').hidden=true;$('#anterior').disabled=true;$('#siguiente').disabled=true;
+    $('#lista-error').hidden=true;$('#anterior').disabled=true;$('#siguiente').disabled=true;$('#ir-pagina-gestion').disabled=true;
     try {
       const parametros=new URLSearchParams(new FormData(formulario));parametros.set('page',pagina);
-      const [resultado,opciones]=await Promise.all([api('/'+modulo+'?'+parametros),api('/'+modulo+'/catalogos')]);
+      const [resultado,opciones]=await Promise.all([api('/'+modulo+'?'+parametros),catalogosCargados?Promise.resolve(catalogos):api('/'+modulo+'/catalogos')]);
       if(secuencia!==consulta||!raiz.contains(formulario))return;
-      items=resultado.items;catalogos=opciones;if($('#nuevo'))$('#nuevo').disabled=false;
+      items=resultado.items;catalogos=opciones;catalogosCargados=true;if($('#nuevo'))$('#nuevo').disabled=false;
       $('#filas').innerHTML=items.map(fila).join('');$('#vacio').hidden=items.length>0;$('#vacio').textContent='No hay registros para esta búsqueda.';$('#cantidad').textContent=resultado.total;
-      const paginas=Math.max(1,Math.ceil(resultado.total/10));$('#pagina').textContent=`${pagina} de ${paginas}`;$('#rango').textContent=`${resultado.total} registros`;$('#anterior').disabled=pagina<=1;$('#siguiente').disabled=pagina>=paginas;
-    } catch(error){if(!raiz.contains(formulario))return;$('#vacio').hidden=true;$('#lista-error').hidden=false;$('#lista-error').textContent=error.message;}
+      const paginas=Math.max(1,Math.ceil(resultado.total/10));if(pagina>paginas){pagina=paginas;return cargar();}$('#pagina').textContent=`de ${paginas}`;$('#ir-pagina-gestion').value=pagina;$('#ir-pagina-gestion').max=paginas;$('#ir-pagina-gestion').disabled=paginas===1;$('#rango').textContent=`${resultado.total} registros`;$('#anterior').disabled=pagina<=1;$('#siguiente').disabled=pagina>=paginas;
+    } catch(error){if(secuencia!==consulta||!raiz.contains(formulario))return;$('#vacio').hidden=true;$('#lista-error').hidden=false;$('#lista-error').textContent=error.message;}
   }
   formulario.onsubmit=ev=>{ev.preventDefault();pagina=1;cargar();};
   formulario.querySelectorAll('select').forEach(s=>s.onchange=()=>formulario.requestSubmit());
   $('#anterior').onclick=()=>{pagina--;cargar();};$('#siguiente').onclick=()=>{pagina++;cargar();};
+  const saltar=()=>{const entrada=$('#ir-pagina-gestion'),valor=Number(entrada.value);if(!Number.isInteger(valor)||valor<1||valor>Number(entrada.max)){entrada.value=pagina;return;}if(valor!==pagina){pagina=valor;cargar();}};$('#ir-pagina-gestion').onchange=saltar;$('#ir-pagina-gestion').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();saltar();}};
   $('#cerrar-gestion').onclick=()=>$('#gestion-dialog').close();
   $('#nuevo')?.addEventListener('click',()=>abrir());
   $('#filas').onclick=ev=>{const editar=ev.target.closest('[data-editar]'),cambiar=ev.target.closest('[data-estado]');if(editar)abrir(items.find(i=>String(i[claves[modulo]])===editar.dataset.editar));if(cambiar)confirmar(items.find(i=>String(i[claves[modulo]])===cambiar.dataset.estado));};
@@ -65,9 +66,9 @@ export async function mostrarGestion(modulo, h) {
     if(modulo==='roles'){for(const id of item?.permisos||[])form.querySelector(`[name=permiso][value="${id}"]`)?.setAttribute('checked','');if(item)form.elements.codigo.readOnly=true;}
     if(modulo==='medicos'||modulo==='usuarios'){configurarValidacion(form,modulo==='usuarios'&&!item);ojos(form);if(!item)buscarPersona(form);}
     if(modulo==='examenes'){
-      editorExamen=montarEditorExamen(form,item?.parametros||[]);
+      editorExamen=montarEditorExamen(form,item?.parametros||[],{soloLectura:lectura,api});
     }
-    if(lectura)form.querySelectorAll('input,select,textarea,button:not(#cancelar-gestion):not([data-tab])').forEach(i=>i.disabled=true);
+    if(lectura)form.querySelectorAll('input,select,textarea,button:not(#cancelar-gestion):not([data-tab]):not([data-referencias])').forEach(i=>i.disabled=true);
     if($('#agregar-catalogo'))$('#agregar-catalogo').onclick=async()=>{
       const boton=$('#agregar-catalogo');boton.disabled=true;
       try{

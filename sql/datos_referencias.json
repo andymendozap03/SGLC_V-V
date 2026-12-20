@@ -1,0 +1,205 @@
+{
+  "consultadoEn": "2026-12-19",
+  "parametros": [
+    {
+      "nombre": "Hemoglobina",
+      "unidad": "g/dL",
+      "fuente": "Mayo Clinic Laboratories · HGB · https://www.mayocliniclabs.com/test-catalog/overview/801417/hemoglobin-blood",
+      "metodo": "SLS",
+      "tipoMuestra": "Sangre total EDTA",
+      "referencias": [
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 0,
+          "edadHasta": 15,
+          "unidadEdad": "dias",
+          "limiteInferior": "13.9",
+          "limiteSuperior": "19.1"
+        },
+        {
+          "sexoAplicable": "femenino",
+          "edadDesde": 0,
+          "edadHasta": 15,
+          "unidadEdad": "dias",
+          "limiteInferior": "13.4",
+          "limiteSuperior": "20"
+        },
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 6,
+          "edadHasta": 24,
+          "unidadEdad": "meses",
+          "limiteInferior": "10.1",
+          "limiteSuperior": "12.5"
+        },
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 24,
+          "edadHasta": 36,
+          "unidadEdad": "meses",
+          "limiteInferior": "10.2",
+          "limiteSuperior": "12.7"
+        },
+        {
+          "sexoAplicable": "femenino",
+          "edadDesde": 6,
+          "edadHasta": 36,
+          "unidadEdad": "meses",
+          "limiteInferior": "10.2",
+          "limiteSuperior": "12.7"
+        },
+        {
+          "sexoAplicable": "ambos",
+          "edadDesde": 3,
+          "edadHasta": 6,
+          "unidadEdad": "anios",
+          "limiteInferior": "11.4",
+          "limiteSuperior": "14.3"
+        },
+        {
+          "sexoAplicable": "ambos",
+          "edadDesde": 6,
+          "edadHasta": 9,
+          "unidadEdad": "anios",
+          "limiteInferior": "11.5",
+          "limiteSuperior": "14.3"
+        },
+        {
+          "sexoAplicable": "ambos",
+          "edadDesde": 9,
+          "edadHasta": 11,
+          "unidadEdad": "anios",
+          "limiteInferior": "11.8",
+          "limiteSuperior": "14.7"
+        },
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 11,
+          "edadHasta": 15,
+          "unidadEdad": "anios",
+          "limiteInferior": "12.4",
+          "limiteSuperior": "15.7"
+        },
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 15,
+          "edadHasta": 18,
+          "unidadEdad": "anios",
+          "limiteInferior": "13.3",
+          "limiteSuperior": "16.9"
+        },
+        {
+          "sexoAplicable": "femenino",
+          "edadDesde": 11,
+          "edadHasta": 18,
+          "unidadEdad": "anios",
+          "limiteInferior": "11.9",
+          "limiteSuperior": "14.8"
+        },
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 18,
+          "edadHasta": null,
+          "unidadEdad": "anios",
+          "limiteInferior": "13.2",
+          "limiteSuperior": "16.6"
+        },
+        {
+          "sexoAplicable": "femenino",
+          "edadDesde": 18,
+          "edadHasta": null,
+          "unidadEdad": "anios",
+          "limiteInferior": "11.6",
+          "limiteSuperior": "15"
+        }
+      ]
+    },
+    {
+      "nombre": "Creatinina",
+      "unidad": "mg/dL",
+      "fuente": "Mayo Clinic Laboratories · CRTS1 · https://www.mayocliniclabs.com/test-catalog/overview/48216",
+      "metodo": "Colorimétrico enzimático",
+      "tipoMuestra": "Suero",
+      "referencias": [
+        {
+          "sexoAplicable": "ambos",
+          "edadDesde": 0,
+          "edadHasta": 1,
+          "unidadEdad": "anios",
+          "limiteInferior": "0.17",
+          "limiteSuperior": "0.42"
+        },
+        {
+          "sexoAplicable": "ambos",
+          "edadDesde": 1,
+          "edadHasta": 6,
+          "unidadEdad": "anios",
+          "limiteInferior": "0.19",
+          "limiteSuperior": "0.49"
+        },
+        {
+          "sexoAplicable": "ambos",
+          "edadDesde": 6,
+          "edadHasta": 11,
+          "unidadEdad": "anios",
+          "limiteInferior": "0.26",
+          "limiteSuperior": "0.61"
+        },
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 11,
+          "edadHasta": 15,
+          "unidadEdad": "anios",
+          "limiteInferior": "0.35",
+          "limiteSuperior": "0.86"
+        },
+        {
+          "sexoAplicable": "femenino",
+          "edadDesde": 11,
+          "edadHasta": 16,
+          "unidadEdad": "anios",
+          "limiteInferior": "0.35",
+          "limiteSuperior": "0.86"
+        },
+        {
+          "sexoAplicable": "masculino",
+          "edadDesde": 15,
+          "edadHasta": null,
+          "unidadEdad": "anios",
+          "limiteInferior": "0.74",
+          "limiteSuperior": "1.35"
+        },
+        {
+          "sexoAplicable": "femenino",
+          "edadDesde": 16,
+          "edadHasta": null,
+          "unidadEdad": "anios",
+          "limiteInferior": "0.59",
+          "limiteSuperior": "1.04"
+        }
+      ]
+    },
+    {
+      "nombre": "Glucosa Basal",
+      "unidad": "mg/dL",
+      "fuente": "Ohio State Wexner Medical Center · LAB81 · https://theohiostatelabs.testcatalog.org/show/LAB81",
+      "metodo": "",
+      "tipoMuestra": "",
+      "referencias": [
+        {
+          "sexoAplicable": "ambos",
+          "edadDesde": 1,
+          "edadHasta": null,
+          "unidadEdad": "anios",
+          "limiteInferior": "70",
+          "limiteSuperior": "99",
+          "condiciones": {
+            "ayuno": true,
+            "embarazo": false
+          }
+        }
+      ],
+      "examen": "Glucosa Basal"
+    }
+  ]
+}

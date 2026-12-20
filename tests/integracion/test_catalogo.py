@@ -48,7 +48,7 @@ class PruebasCatalogoPostgreSQL(unittest.TestCase):
         self.assertEqual(self.cantidades(), (10, 127, 161))
         self.assertEqual(self.conexion.execute('SELECT "precioActual" FROM public."Examen" WHERE codigo=%s', ['EX-0006']).fetchone()[0], Decimal('9.1234'))
         for _ in range(2):
-            for archivo in ('02_procedimientos.sql', '03_gestion.sql', '04_perfiles.sql','06_imagenes.sql'):
+            for archivo in ('02_procedimientos.sql', '03_gestion.sql', '04_perfiles.sql','06_imagenes.sql','07_referencias.sql','08_listados.sql'):
                 self.conexion.execute((RAIZ / 'sql' / archivo).read_text(encoding='utf-8'), prepare=False)
         funciones = self.conexion.execute("SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind='f' AND p.prosrc ~* '(INSERT[[:space:]]+INTO|UPDATE[[:space:]]+public|DELETE[[:space:]]+FROM)' ").fetchall()
         self.assertEqual(funciones, [])

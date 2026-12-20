@@ -5,6 +5,7 @@ import re
 import secrets
 from .validacion import (validar_busqueda, validar_documento, validar_persona,
     validar_identificador, validar_estado_paciente, objeto, texto, opcion, rechazar, CAMPOS_PERSONA)
+from .referencias import validar_evaluacion
 from .validacion_gestion import validar_gestion, validar_laboratorio, contrasena_nueva
 
 
@@ -15,7 +16,7 @@ class ServiciosGestion:
 
     def listar(self, usuario, modulo, entrada):
         filtros = validar_busqueda(entrada)
-        filtros['tipo'] = opcion(entrada, 'tipo', ('todos', 'personal', 'pacientes'), 'todos')
+        filtros['tipo'] = opcion(entrada, 'tipo', ('todos', 'personal', 'pacientes'), 'personal' if modulo == 'usuarios' else 'todos')
         return self.repositorio.listar(usuario, modulo, filtros)
 
     def guardar(self, usuario, modulo, identificador, entrada):
@@ -93,3 +94,6 @@ class ServiciosGestion:
     def dashboard(self, usuario):
         modulos=[m for m in ('pacientes','medicos','examenes','usuarios') if any(p['modulo']==m and p['accion']=='consultar' and p['alcance']=='todos' for p in usuario.get('permisos',[]))]
         return self.repositorio.dashboard(usuario['idUsuario'],usuario.get('perfilActivo','personal'),modulos)
+
+    def evaluar_referencia(self, usuario, parametro, entrada):
+        return self.repositorio.evaluar_referencia(usuario, validar_identificador(parametro), validar_evaluacion(entrada))

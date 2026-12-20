@@ -157,6 +157,59 @@ CREATE TABLE public."ParametroExamen" (
     CONSTRAINT "pk_ParametroExamen" PRIMARY KEY ("idParametroExamen")
 );
 
+CREATE OR REPLACE FUNCTION public.fn_condiciones_referencia_validas(p jsonb,p_contexto boolean DEFAULT false)
+RETURNS boolean LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE k text; v jsonb; n numeric;
+BEGIN
+ IF p IS NULL OR jsonb_typeof(p)<>'object' THEN RETURN false; END IF;
+ FOR k,v IN SELECT * FROM jsonb_each(p) LOOP
+  IF k IN ('embarazo','ayuno') THEN
+   IF jsonb_typeof(v)<>'boolean' THEN RETURN false; END IF;
+  ELSIF (p_contexto AND k='edadGestacionalSemanas') OR (NOT p_contexto AND k IN ('edadGestacionalDesde','edadGestacionalHasta')) THEN
+   IF jsonb_typeof(v) NOT IN ('number','string') OR trim(both '"' from v::text) !~ '^[0-9]+(\.[0-9]{1,4})?$' THEN RETURN false; END IF;
+   n=trim(both '"' from v::text)::numeric;
+   IF n<0 OR n>60 THEN RETURN false; END IF;
+  ELSE RETURN false;
+  END IF;
+ END LOOP;
+ IF NOT p_contexto AND p ? 'edadGestacionalDesde' AND p ? 'edadGestacionalHasta' AND (p->>'edadGestacionalDesde')::numeric >= (p->>'edadGestacionalHasta')::numeric THEN RETURN false; END IF;
+ IF NOT p_contexto AND (p ? 'edadGestacionalDesde' OR p ? 'edadGestacionalHasta') AND coalesce(p->>'embarazo','')<>'true' THEN RETURN false; END IF;
+ RETURN true;
+EXCEPTION WHEN OTHERS THEN RETURN false;
+END $$;
+
+CREATE TABLE IF NOT EXISTS public."ReferenciaParametro" (
+ "idReferenciaParametro" INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ "idParametroExamen" INTEGER NOT NULL REFERENCES public."ParametroExamen"("idParametroExamen"),
+ "sexoAplicable" VARCHAR(10) NOT NULL DEFAULT 'ambos' CHECK ("sexoAplicable" IN ('ambos','masculino','femenino')),
+ "edadDesde" INTEGER CHECK ("edadDesde" BETWEEN 0 AND 60000),
+ "edadHasta" INTEGER CHECK ("edadHasta" BETWEEN 0 AND 60000),
+ "unidadEdad" VARCHAR(5) NOT NULL CHECK ("unidadEdad" IN ('dias','meses','anios')),
+ "tipoReferencia" VARCHAR(10) NOT NULL DEFAULT 'intervalo' CHECK ("tipoReferencia" IN ('intervalo','decision','critico')),
+ "limiteInferior" DECIMAL(16,4),
+ "limiteSuperior" DECIMAL(16,4),
+ "incluyeInferior" BOOLEAN NOT NULL DEFAULT true,
+ "incluyeSuperior" BOOLEAN NOT NULL DEFAULT true,
+ "referenciaTexto" VARCHAR(1000) NOT NULL DEFAULT '',
+ "unidad" VARCHAR(40) NOT NULL DEFAULT '',
+ "metodo" VARCHAR(150) NOT NULL DEFAULT '',
+ "tipoMuestra" VARCHAR(100) NOT NULL DEFAULT '',
+ "condiciones" JSONB NOT NULL DEFAULT '{}',
+ "vigenteDesde" DATE,
+ "vigenteHasta" DATE,
+ "fuente" VARCHAR(500) NOT NULL CHECK (length(trim(fuente))>0),
+ "activo" BOOLEAN NOT NULL DEFAULT true,
+ "creadoEn" TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT localtimestamp,
+ CHECK ("edadDesde" IS NULL OR "edadHasta" IS NULL OR "edadDesde"<"edadHasta"),
+ CHECK ("vigenteDesde" IS NULL OR "vigenteHasta" IS NULL OR "vigenteDesde"<"vigenteHasta"),
+ CHECK ("limiteInferior" IS NULL OR "limiteInferior" BETWEEN -999999999999.9999 AND 999999999999.9999),
+ CHECK ("limiteSuperior" IS NULL OR "limiteSuperior" BETWEEN -999999999999.9999 AND 999999999999.9999),
+ CHECK ("limiteInferior" IS NULL OR "limiteSuperior" IS NULL OR "limiteInferior"<"limiteSuperior" OR ("limiteInferior"="limiteSuperior" AND "incluyeInferior" AND "incluyeSuperior")),
+ CHECK ("limiteInferior" IS NOT NULL OR "limiteSuperior" IS NOT NULL OR length(trim("referenciaTexto"))>0),
+ CHECK (jsonb_typeof(condiciones)='object' AND condiciones - ARRAY['embarazo','ayuno','edadGestacionalDesde','edadGestacionalHasta']::text[]='{}'::jsonb)
+);
+CREATE INDEX IF NOT EXISTS "ix_ReferenciaParametro_parametro" ON public."ReferenciaParametro"("idParametroExamen") WHERE activo;
+
 CREATE TABLE public."AgendaCupo" (
     "idAgendaCupo" INTEGER GENERATED ALWAYS AS IDENTITY NOT NULL,
     "idLaboratorio" INTEGER NOT NULL,
@@ -223,6 +276,8 @@ CREATE TABLE public."ResultadoExamen" (
     "unidad" VARCHAR(40),
     "referenciaTexto" VARCHAR(300),
     "obligatorio" BOOLEAN NOT NULL,
+    "idReferenciaParametro" INTEGER CONSTRAINT "fk_ResultadoExamen_ReferenciaParametro" REFERENCES public."ReferenciaParametro"("idReferenciaParametro"),
+    "referenciaAplicada" JSONB,
     "valorNumerico" DECIMAL(16,4),
     "valorTexto" TEXT,
     "registradoEn" TIMESTAMP WITHOUT TIME ZONE,

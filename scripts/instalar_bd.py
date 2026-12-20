@@ -13,7 +13,7 @@ def principal():
         if nombre != 'bdLaboratorio' and not nombre.startswith('medilab_test'):
             raise ValueError('La base destino debe ser bdLaboratorio o medilab_test*.')
         # El archivo ya contiene BEGIN/COMMIT; enviarlo como un único script.
-        for archivo in ('02_procedimientos.sql', '03_gestion.sql','04_perfiles.sql','06_imagenes.sql'):
+        for archivo in ('02_procedimientos.sql', '03_gestion.sql','04_perfiles.sql','06_imagenes.sql','07_referencias.sql','08_listados.sql'):
             conexion.execute((raiz / 'sql' / archivo).read_text(encoding='utf-8'), prepare=False)
     print('Procedimientos, funciones y permisos iniciales instalados. No se ha creado ningún usuario.')
 

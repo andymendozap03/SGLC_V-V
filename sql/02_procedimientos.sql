@@ -153,16 +153,20 @@ LANGUAGE sql STABLE SET search_path=public,pg_temp AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_buscar_pacientes(p_usuario integer,p_busqueda text,p_pagina integer,p_estado text) RETURNS jsonb
-LANGUAGE sql STABLE SET search_path=public,pg_temp AS $$
- WITH filtrados AS (
+LANGUAGE plpgsql STABLE SET search_path=public,pg_temp AS $$
+DECLARE v_todos boolean;v_persona integer;
+BEGIN
+ v_todos=public.fn_tiene_permiso(p_usuario,'consultar',NULL);
+ SELECT "idPersona" INTO v_persona FROM public."Usuario" WHERE "idUsuario"=p_usuario AND activo;
+ IF NOT v_todos AND NOT public.fn_tiene_permiso(p_usuario,'consultar',v_persona) THEN RAISE EXCEPTION 'Sin permiso' USING ERRCODE='42501'; END IF;
+ RETURN (WITH filtrados AS MATERIALIZED (
  SELECT pa."idPaciente",pe."idPersona",pe."tipoDocumento",pe."numeroDocumento",pe.nombres,pe.apellidos,pe."fechaNacimiento",pe.telefono,pe.correo,pa.activo,pa."registradoEn"
- FROM public."Paciente" pa JOIN public."Persona" pe USING ("idPersona")
- WHERE public.fn_tiene_permiso(p_usuario,'consultar',pe."idPersona")
- AND (p_estado='todos' OR (p_estado='activos' AND pa.activo) OR (p_estado='inactivos' AND NOT pa.activo))
- AND (coalesce(p_busqueda,'')='' OR strpos(lower(pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento"),lower(p_busqueda))>0)
+ FROM public."Paciente" pa JOIN public."Persona" pe USING("idPersona")
+ WHERE (v_todos OR pe."idPersona"=v_persona) AND (p_estado='todos' OR pa.activo=(p_estado='activos'))
+ AND (coalesce(p_busqueda,'')='' OR lower(pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") LIKE '%'||lower(p_busqueda)||'%')
  ), pagina AS (SELECT * FROM filtrados ORDER BY apellidos,nombres,"idPaciente" LIMIT 10 OFFSET ((greatest(p_pagina,1)-1)*10))
- SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(to_jsonb(pagina)) FROM pagina),'[]'::jsonb),'total',(SELECT count(*) FROM filtrados),'page',p_pagina,'pageSize',10);
-$$;
+ SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(to_jsonb(pagina)) FROM pagina),'[]'::jsonb),'total',(SELECT count(*) FROM filtrados),'page',p_pagina,'pageSize',10));
+END $$;
 
 CREATE OR REPLACE PROCEDURE public.sp_guardar_paciente(p_usuario integer,p_paciente integer,p_datos jsonb,INOUT p_resultado integer)
 LANGUAGE plpgsql SET search_path=public,pg_temp AS $$

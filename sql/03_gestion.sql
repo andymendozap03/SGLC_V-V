@@ -21,27 +21,29 @@ CREATE OR REPLACE FUNCTION public.fn_exigir(p_usuario integer,p_modulo text,p_ac
 BEGIN IF NOT public.fn_autorizado(p_usuario,p_modulo,p_accion) THEN RAISE EXCEPTION 'Sin permiso' USING ERRCODE='42501'; END IF; END $$;
 
 CREATE OR REPLACE FUNCTION public.fn_gestion_listar(p_usuario integer,p_modulo text,p_busqueda text,p_pagina integer,p_estado text,p_tipo text DEFAULT 'todos') RETURNS jsonb LANGUAGE plpgsql AS $$
-DECLARE v_filas jsonb; v_total integer;
+DECLARE v_filas jsonb;v_total bigint;v_offset integer;
 BEGIN
  PERFORM public.fn_exigir(p_usuario,p_modulo,'consultar');
- IF p_modulo='medicos' THEN
-  SELECT coalesce(jsonb_agg(s.obj ORDER BY s.id),'[]'),count(*) INTO v_filas,v_total FROM (
-   SELECT m."idMedico" id,(to_jsonb(pe)-'creadoEn'-'activo')||to_jsonb(m)||jsonb_build_object('especialidades',coalesce((SELECT jsonb_agg(jsonb_build_object('idEspecialidad',e."idEspecialidad",'nombre',e.nombre,'principal',me.principal) ORDER BY me.principal DESC,e.nombre) FROM public."MedicoEspecialidad" me JOIN public."Especialidad" e USING("idEspecialidad") WHERE me."idMedico"=m."idMedico"),'[]')) obj FROM public."Medico" m JOIN public."Persona" pe USING("idPersona") WHERE (pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") ILIKE '%'||p_busqueda||'%' AND (p_estado='todos' OR m.activo=(p_estado='activos'))
-  ) s;
+ IF p_pagina IS NULL OR p_pagina<1 OR p_pagina>100000 OR p_estado NOT IN ('todos','activos','inactivos') OR p_tipo NOT IN ('todos','personal','pacientes') THEN RAISE EXCEPTION 'Filtros inválidos' USING ERRCODE='22023'; END IF;
+ v_offset=(p_pagina-1)*10;p_busqueda=coalesce(p_busqueda,'');
+ IF p_modulo='usuarios' THEN
+ SELECT count(*) INTO v_total FROM public."Usuario" u JOIN public."Persona" pe USING("idPersona") WHERE (p_busqueda='' OR lower(u."nombreUsuario") LIKE '%'||lower(p_busqueda)||'%' OR lower(pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") LIKE '%'||lower(p_busqueda)||'%') AND (p_estado='todos' OR u.activo=(p_estado='activos')) AND (p_tipo='todos' OR (p_tipo='personal')=EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente'));
+ WITH pagina AS MATERIALIZED (SELECT u.* FROM public."Usuario" u JOIN public."Persona" pe USING("idPersona") WHERE (p_busqueda='' OR lower(u."nombreUsuario") LIKE '%'||lower(p_busqueda)||'%' OR lower(pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") LIKE '%'||lower(p_busqueda)||'%') AND (p_estado='todos' OR u.activo=(p_estado='activos')) AND (p_tipo='todos' OR (p_tipo='personal')=EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente')) ORDER BY u."idUsuario" LIMIT 10 OFFSET v_offset)
+ SELECT coalesce(jsonb_agg((to_jsonb(u)-'contrasenaHash'-'fotoPerfil')||(to_jsonb(pe)-'activo'-'creadoEn')||jsonb_build_object('roles',coalesce((SELECT jsonb_agg(jsonb_build_object('idRol',r."idRol",'nombre',r.nombre,'codigo',r.codigo)) FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario"),'[]'),'esPersonal',EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente')) ORDER BY u."idUsuario"),'[]') INTO v_filas FROM pagina u JOIN public."Persona" pe USING("idPersona");
+ ELSIF p_modulo='medicos' THEN
+ SELECT count(*) INTO v_total FROM public."Medico" m JOIN public."Persona" pe USING("idPersona") WHERE (p_busqueda='' OR lower(pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") LIKE '%'||lower(p_busqueda)||'%') AND (p_estado='todos' OR m.activo=(p_estado='activos'));
+ WITH pagina AS MATERIALIZED (SELECT m.* FROM public."Medico" m JOIN public."Persona" pe USING("idPersona") WHERE (p_busqueda='' OR lower(pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") LIKE '%'||lower(p_busqueda)||'%') AND (p_estado='todos' OR m.activo=(p_estado='activos')) ORDER BY m."idMedico" LIMIT 10 OFFSET v_offset)
+ SELECT coalesce(jsonb_agg((to_jsonb(pe)-'creadoEn'-'activo')||to_jsonb(m)||jsonb_build_object('especialidades',coalesce((SELECT jsonb_agg(jsonb_build_object('idEspecialidad',e."idEspecialidad",'nombre',e.nombre,'principal',me.principal) ORDER BY me.principal DESC,e.nombre) FROM public."MedicoEspecialidad" me JOIN public."Especialidad" e USING("idEspecialidad") WHERE me."idMedico"=m."idMedico"),'[]')) ORDER BY m."idMedico"),'[]') INTO v_filas FROM pagina m JOIN public."Persona" pe USING("idPersona");
  ELSIF p_modulo='examenes' THEN
-  SELECT coalesce(jsonb_agg(s.obj ORDER BY s.id),'[]'),count(*) INTO v_filas,v_total FROM (
-   SELECT e."idExamen" id,to_jsonb(e)||jsonb_build_object('categoria',c.nombre,'parametros',coalesce((SELECT jsonb_agg(to_jsonb(pa) ORDER BY pa.posicion,pa."idParametroExamen") FROM public."ParametroExamen" pa WHERE pa."idExamen"=e."idExamen"),'[]')) obj FROM public."Examen" e JOIN public."CategoriaExamen" c USING("idCategoriaExamen") WHERE (e.nombre||' '||e.codigo||' '||c.nombre) ILIKE '%'||p_busqueda||'%' AND (p_estado='todos' OR e.activo=(p_estado='activos'))
-  ) s;
- ELSIF p_modulo='usuarios' THEN
-  SELECT coalesce(jsonb_agg(s.obj ORDER BY s.id),'[]'),count(*) INTO v_filas,v_total FROM (
-   SELECT u."idUsuario" id,(to_jsonb(u)-'contrasenaHash'-'fotoPerfil')||(to_jsonb(pe)-'activo'-'creadoEn')||jsonb_build_object('roles',coalesce((SELECT jsonb_agg(jsonb_build_object('idRol',r."idRol",'nombre',r.nombre,'codigo',r.codigo)) FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario"),'[]'),'esPersonal',EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente')) obj
-   FROM public."Usuario" u JOIN public."Persona" pe USING("idPersona") WHERE (u."nombreUsuario"||' '||pe.nombres||' '||pe.apellidos||' '||pe."numeroDocumento") ILIKE '%'||p_busqueda||'%' AND (p_estado='todos' OR u.activo=(p_estado='activos')) AND (p_tipo='todos' OR (p_tipo='personal')=EXISTS(SELECT 1 FROM public."UsuarioRol" ur JOIN public."Rol" r USING("idRol") WHERE ur."idUsuario"=u."idUsuario" AND r.codigo<>'paciente'))
-  ) s;
+ SELECT count(*) INTO v_total FROM public."Examen" e JOIN public."CategoriaExamen" c USING("idCategoriaExamen") WHERE (p_busqueda='' OR (e.nombre||' '||e.codigo||' '||c.nombre) ILIKE '%'||p_busqueda||'%') AND (p_estado='todos' OR e.activo=(p_estado='activos'));
+ WITH pagina AS MATERIALIZED (SELECT e.*,c.nombre categoria FROM public."Examen" e JOIN public."CategoriaExamen" c USING("idCategoriaExamen") WHERE (p_busqueda='' OR (e.nombre||' '||e.codigo||' '||c.nombre) ILIKE '%'||p_busqueda||'%') AND (p_estado='todos' OR e.activo=(p_estado='activos')) ORDER BY e."idExamen" LIMIT 10 OFFSET v_offset)
+ SELECT coalesce(jsonb_agg(to_jsonb(e)||jsonb_build_object('parametros',coalesce((SELECT jsonb_agg(to_jsonb(pa)||jsonb_build_object('referencias',public.fn_referencias_parametro(pa."idParametroExamen")) ORDER BY pa.posicion,pa."idParametroExamen") FROM public."ParametroExamen" pa WHERE pa."idExamen"=e."idExamen"),'[]')) ORDER BY e."idExamen"),'[]') INTO v_filas FROM pagina e;
  ELSIF p_modulo='roles' THEN
-  SELECT coalesce(jsonb_agg(to_jsonb(r)||jsonb_build_object('permisos',coalesce((SELECT jsonb_agg(rp."idPermiso") FROM public."RolPermiso" rp WHERE rp."idRol"=r."idRol"),'[]')) ORDER BY r."idRol"),'[]'),count(*) INTO v_filas,v_total FROM public."Rol" r WHERE (r.nombre||' '||r.codigo) ILIKE '%'||p_busqueda||'%' AND (p_estado='todos' OR r.activo=(p_estado='activos'));
- ELSE RAISE EXCEPTION 'Módulo inválido' USING ERRCODE='22023';
- END IF;
- RETURN jsonb_build_object('total',v_total,'items',coalesce((SELECT jsonb_agg(value) FROM (SELECT value FROM jsonb_array_elements(v_filas) WITH ORDINALITY s(value,n) ORDER BY n LIMIT 10 OFFSET (p_pagina-1)*10) t),'[]'));
+ SELECT count(*) INTO v_total FROM public."Rol" r WHERE (p_busqueda='' OR (r.nombre||' '||r.codigo) ILIKE '%'||p_busqueda||'%') AND (p_estado='todos' OR r.activo=(p_estado='activos'));
+ WITH pagina AS MATERIALIZED (SELECT r.* FROM public."Rol" r WHERE (p_busqueda='' OR (r.nombre||' '||r.codigo) ILIKE '%'||p_busqueda||'%') AND (p_estado='todos' OR r.activo=(p_estado='activos')) ORDER BY r."idRol" LIMIT 10 OFFSET v_offset)
+ SELECT coalesce(jsonb_agg(to_jsonb(r)||jsonb_build_object('permisos',coalesce((SELECT jsonb_agg(rp."idPermiso") FROM public."RolPermiso" rp WHERE rp."idRol"=r."idRol"),'[]')) ORDER BY r."idRol"),'[]') INTO v_filas FROM pagina r;
+ ELSE RAISE EXCEPTION 'Módulo inválido' USING ERRCODE='22023'; END IF;
+ RETURN jsonb_build_object('total',v_total,'items',v_filas,'page',p_pagina,'pageSize',10);
 END $$;
 
 CREATE OR REPLACE FUNCTION public.fn_gestion_catalogos(p_usuario integer,p_modulo text) RETURNS jsonb LANGUAGE plpgsql AS $$
@@ -95,10 +97,11 @@ BEGIN
   UPDATE public."ParametroExamen" SET activo=false WHERE "idExamen"=v_id;
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_datos->'parametros') LOOP
    v_param=nullif(v_item->>'idParametroExamen','')::integer;
-   IF v_param IS NULL THEN INSERT INTO public."ParametroExamen"("idExamen",nombre,"tipoValor",unidad,"referenciaTexto",obligatorio,posicion,activo) VALUES(v_id,v_item->>'nombre',v_item->>'tipoValor',v_item->>'unidad',v_item->>'referenciaTexto',(v_item->>'obligatorio')::boolean,(v_item->>'posicion')::integer,(v_item->>'activo')::boolean);
+   IF v_param IS NULL THEN INSERT INTO public."ParametroExamen"("idExamen",nombre,"tipoValor",unidad,"referenciaTexto",obligatorio,posicion,activo) VALUES(v_id,v_item->>'nombre',v_item->>'tipoValor',v_item->>'unidad',v_item->>'referenciaTexto',(v_item->>'obligatorio')::boolean,(v_item->>'posicion')::integer,(v_item->>'activo')::boolean) RETURNING "idParametroExamen" INTO v_param;
    ELSE UPDATE public."ParametroExamen" SET nombre=v_item->>'nombre',"tipoValor"=v_item->>'tipoValor',unidad=v_item->>'unidad',"referenciaTexto"=v_item->>'referenciaTexto',obligatorio=(v_item->>'obligatorio')::boolean,posicion=(v_item->>'posicion')::integer,activo=(v_item->>'activo')::boolean WHERE "idParametroExamen"=v_param AND "idExamen"=v_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'Parámetro ajeno al examen' USING ERRCODE='22023'; END IF;
    END IF;
+   IF v_item ? 'referencias' THEN CALL public.sp_guardar_referencias(p_usuario,v_param,v_item->'referencias'); END IF;
   END LOOP;
  ELSIF p_modulo='usuarios' THEN
   PERFORM pg_advisory_xact_lock(7319202602::bigint);
